@@ -4,6 +4,21 @@ Project-local rules for agent sessions working in this directory. Organization
 cluster policy (`/etc/claude-code/CLAUDE.md`) and the Alliance skills
 (`alliance-slurm`, `alliance-cvmfs`, `alliance-docs`) take precedence.
 
+## Repo / git notes
+
+- This checkout is the **slurm-deskmcp** repo:
+  `git@slurm-deskmcp:ualberta-rcg/slurm-deskmcp.git` (GitHub). The local
+  directory name (`agent-desktop-ood`) is legacy; do not rename it — job
+  scripts hardcode `/project/aip-rahimk/agent-desktop-ood`.
+- The `slurm-deskmcp` SSH host alias in `~/.ssh/config` routes to
+  `github.com` with the per-repo key `~/.ssh/id_ed25519_slurm_deskmcp`
+  (`IdentitiesOnly yes`). One key per repo; never reuse or overwrite another
+  repo's key or config entry. Never print, copy or commit a private key — the
+  public half is the only shareable part.
+- `.gitignore` must keep excluding credentials, `.claude/`, `third_party/*/`
+  clones, `runs/*` and media. Run artifacts live on `$SCRATCH`; only small
+  cleaned docs/code get committed. Push only when the user asks.
+
 ## Cluster rules (non-negotiable)
 
 - Never run heavy work on the login node: no Python, no compiles, no `pip
