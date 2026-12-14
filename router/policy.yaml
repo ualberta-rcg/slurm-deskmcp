@@ -1,0 +1,46 @@
+# Routing policy for v2. Mirrors config/MODEL_POLICY.md and config/providers.json;
+# the frontier route is an interface only, gated by
+# config/external_providers.yml + docs/APPROVAL.md. GLM is allowed only for
+# public/non-sensitive task text (2026-12-12 scope in docs/APPROVAL.md).
+version: 1
+default_role: planning
+
+roles:
+  planning:   {capability: tools,  prefer: context_window}
+  summarize:  {capability: tools,  prefer: cheap}
+  perception: {capability: vision, prefer: ready}
+  science:    {capability: tools,  prefer: science_endpoint}
+  control:    {capability: tools,  prefer: ready, providers: [zai, aleph]}
+  desktop:    {model: none, reason: "client-side MCP tools own desktop actions"}
+  browser:    {model: none, reason: "CDP/DOM connector-first tool ladder"}
+
+routing:
+  catalog: "/v1/models?all=true"
+  default_catalog: "/v1/models"
+  anthropic_catalog: "/anthropic/v1/models"
+  prefer_scaled_up: true
+  prefer_scale_to_zero_false: true
+  capability_flags: [vision, video, tools, reasoning, system_prompt]
+  request_schema_from: [endpoints.primary, input_map, custom_params]
+  providers_config: config/providers.json
+  cost_split: {aleph: 3, zai: 1}       # ADESK_COST_SPLIT overrides at runtime
+  always_up_only_env: ADESK_ALWAYS_UP_ONLY
+  external_calls_env: ADESK_EXTERNAL_CALLS
+  external_503: "fallback, not cold-start retry (router/retry.py on_cluster=False)"
+
+errors:
+  model_scaled_to_zero: "follow Retry-After, bounded 180s, then capability-equivalent fallback"
+  model_not_ready: "follow Retry-After, bounded 180s, then capability-equivalent fallback"
+  insufficient_capacity: "do not spin; immediate fallback, no pod is started"
+  tools_unsupported: "drop tools or switch to a tools-capable model"
+  vision_unsupported: "switch to a vision-capable model"
+  401: "key rights; no retry"
+  404: "unknown model; no retry"
+
+frontier:
+  enabled: false
+  provider: anthropic
+  model: claude-opus-5-5
+  requires: [docs/APPROVAL.md sign-off, DRAC consultation, verified Squid destination allowlist]
+  data_classes: [non-sensitive, already-public task text]
+  denied: [PII, credentials, unpublished research data, frames, screenshots]

@@ -1,0 +1,34 @@
+# Secret hygiene for screens, traces, and logs.
+
+version: 1
+log_mode: 0600
+umask: "077"
+shell_xtrace: false
+
+never_print:
+  - TYK_KEY
+  - ANTHROPIC_AUTH_TOKEN
+  - Authorization_headers
+  - env_dumps
+  - curl_verbose_or_trace_output
+
+window_title_denylist:
+  - password
+  - token
+  - key
+  - credential
+  - vault
+  - mfa
+  - passkey
+
+screen_policy:
+  capture_only_job_display: true
+  frames_stay_in_scratch: true
+  frames_to_external_provider: false
+  hash_each_observation: true
+
+sentinel_self_test:
+  enabled: true
+  # A known fake value is injected in probe jobs; a match in stdout or
+  # events.jsonl is a failure. Never print matching lines.
+  assert_no_match_in: [stdout, events.jsonl]

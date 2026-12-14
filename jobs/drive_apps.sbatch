@@ -1,0 +1,186 @@
+#!/bin/bash
+# v2 end-to-end app drive: allocated Xvfb/XFCE desktop, headful Chrome/CDP,
+# capability-gated MCP (apps ON), real xterm typing, gnuplot + matplotlib plots,
+# fixture/Chrome plot readback, image perception, DOM/SoM ablation, ffmpeg
+# frames, peer transports, and a measured multi-model cost drive.
+#   sbatch jobs/drive_apps.sbatch
+#   sbatch --array=0-7 jobs/drive_apps.sbatch   # concurrency acceptance
+#SBATCH --job-name=adesk-drive-apps
+#SBATCH --account=aip-rahimk
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=32G
+#SBATCH --time=01:30:00
+#SBATCH --output=/scratch/rahimk/agent-desktop/logs/%x_%j.out
+#SBATCH --error=/scratch/rahimk/agent-desktop/logs/%x_%j.err
+# NO --partition (Lua auto-routing). NO --gres (CPU-only).
+
+source /project/aip-rahimk/agent-desktop-ood/jobs/env.sh
+set +x
+umask 077
+R=$ADESK_ROOT
+ADESK_PIDS=()
+status=0
+SENTINEL="ADESK_FAKE_TOKEN_7f3c91e0b4a"
+export ADESK_FAKE_TOKEN="$SENTINEL"
+LOG=/scratch/rahimk/agent-desktop/logs/${SLURM_JOB_NAME}_${SLURM_JOB_ID}.out
+export ADESK_CAPABILITIES=core,xtest,cdp,images,a11y,apps
+export ADESK_SOM=1
+export ADESK_ALWAYS_UP_ONLY=1
+export ADESK_EXTERNAL_CALLS=0     # screen-derived content stays on-cluster
+
+stop_recording(){
+  if [ -n "${ADESK_FFMPEG_PID:-}" ]; then
+    kill -INT "$ADESK_FFMPEG_PID" 2>/dev/null || true
+    for i in 1 2 3 4 5; do kill -0 "$ADESK_FFMPEG_PID" 2>/dev/null || break; sleep 1; done
+    unset ADESK_FFMPEG_PID
+  fi
+}
+stop_services(){
+  stop_recording
+  # Kill only processes this job started, clients before the X server, and wait
+  # for them to exit: their log files must be settled BEFORE provenance hashes
+  # them. 2986404 saw three manifest_hash mismatches because cleanup killed
+  # Xvfb after the manifest, so Chrome/XFCE/xterm appended X-connection errors.
+  local pid i alive
+  for pid in $(python3 -I -B -c 'import json,sys; print(" ".join(str(e["pid"]) for e in json.load(open(sys.argv[1])).get("launched", [])))' \
+               "$RUN_ROOT/apps.json" 2>/dev/null); do
+    kill "$pid" 2>/dev/null || true
+  done
+  for ((i=${#ADESK_PIDS[@]}-1; i>=0; i--)); do
+    [ "${ADESK_PIDS[i]}" = "${ADESK_DISPLAY_PID:-}" ] && continue
+    kill "${ADESK_PIDS[i]}" 2>/dev/null || true
+  done
+  for i in 1 2 3 4 5; do
+    alive=0
+    for pid in "${ADESK_PIDS[@]}"; do
+      [ "$pid" = "${ADESK_DISPLAY_PID:-}" ] && continue
+      kill -0 "$pid" 2>/dev/null && alive=1
+    done
+    [ "$alive" = 0 ] && break
+    sleep 1
+  done
+  for pid in "${ADESK_PIDS[@]}"; do
+    [ "$pid" = "${ADESK_DISPLAY_PID:-}" ] || kill -9 "$pid" 2>/dev/null || true
+  done
+  if [ -n "${ADESK_DISPLAY_PID:-}" ]; then
+    kill "$ADESK_DISPLAY_PID" 2>/dev/null || true
+    for i in 1 2 3 4 5; do kill -0 "$ADESK_DISPLAY_PID" 2>/dev/null || break; sleep 1; done
+    kill -9 "$ADESK_DISPLAY_PID" 2>/dev/null || true
+  fi
+  ADESK_PIDS=()
+}
+cleanup(){
+  stop_services
+  python3 -I -B "$R/jobs/allocate.py" --run-root "$RUN_ROOT" --release || true
+}
+trap cleanup EXIT
+
+# TYK_KEY (if present) is sourced only in a subshell that execs the child.
+with_key() (
+  set +x
+  if [ -f "$HOME/.aleph_tyk.env" ]; then source "$HOME/.aleph_tyk.env"; fi
+  exec "$@"
+)
+
+echo "=== module spider (verify versions before load) ==="
+module --force purge >/dev/null 2>&1 || true
+module spider StdEnv/2026 python/3.14.7 scipy-stack/2026b gnuplot/6.0.3 ffmpeg/9.0.2 \
+  > "$RUN_ROOT/module_spider.log" 2>&1 || echo "[apps] module spider reported a concern"
+for m in StdEnv/2026 python/3.14.7 scipy-stack/2026b gnuplot/6.0.3 ffmpeg/9.0.2; do
+  module load "$m" >/dev/null 2>&1 || echo "[apps] module $m unavailable"
+done
+# desktop/launchers.sh later prepends /usr/bin to PATH (XFCE launcher cleanup),
+# so capture the module python BEFORE sourcing it for the scipy-stack plot.
+MODULE_PYTHON=$(command -v python3)
+echo "MODPY=$MODULE_PYTHON"
+
+echo "=== in-job syntax gate over the v2 app-drive modules ==="
+python3 -I -B -c 'import ast,sys; [ast.parse(open(f).read(), f) for f in sys.argv[1:]]' \
+  "$R/mcp/apps_test.py" "$R/evals/apps_checkers.py" "$R/mcp/extra_tests.py" \
+  "$R/evals/fixtures/server.py" "$R/jobs/cost_probe.py" "$R/mcp/client.py" \
+  || exit 1
+
+echo "=== allocated desktop + ownership-verified services ==="
+source "$R/desktop/launchers.sh"
+: "${ADESK_FIXTURE_PORT:?allocator must set ADESK_FIXTURE_PORT}"
+: "${MCP_PORT:?allocator must set MCP_PORT}"
+: "${CDP_PORT:?allocator must set CDP_PORT}"
+MCP_TOKEN_FILE=$TMP/mcp.token
+(umask 077; head -c 24 /dev/urandom | base64 | tr -d '/+=' | head -c 16 > "$MCP_TOKEN_FILE")
+export ADESK_MCP_TOKEN_FILE=$MCP_TOKEN_FILE
+
+adesk_start_display || exit 1
+python3 -I -B "$R/jobs/verify_claims.py" || exit 1
+adesk_start_xfce || exit 1
+python3 -I -B "$R/evals/fixtures/server.py" --port "$ADESK_FIXTURE_PORT" \
+  --run-dir "$RUN_ROOT" > "$RUN_ROOT/fixture.log" 2>&1 &
+ADESK_PIDS+=($!)
+adesk_start_chrome "http://127.0.0.1:$ADESK_FIXTURE_PORT/" || exit 1
+adesk_start_recording "$RUN_ROOT/apps_session.mp4"
+
+python3 -I "$R/mcp/server.py" --port "$MCP_PORT" --run-root "$RUN_ROOT" \
+  --token-file "$MCP_TOKEN_FILE" > "$RUN_ROOT/mcp.log" 2>&1 &
+ADESK_PIDS+=($!)
+python3 -I -B "$R/mcp/unix_server.py" --run-root "$RUN_ROOT" \
+  > "$RUN_ROOT/unix_server.log" 2>&1 &
+ADESK_PIDS+=($!)
+for i in $(seq 1 20); do
+  curl -s -o /dev/null --max-time 2 "http://127.0.0.1:$ADESK_FIXTURE_PORT/health" && \
+  curl -s -o /dev/null --max-time 2 "http://127.0.0.1:$MCP_PORT/health" && \
+  grep -q unix_listening "$RUN_ROOT/unix_server.log" && break
+  sleep 1
+done
+python3 -I -B "$R/jobs/verify_claims.py" --health || exit 1
+python3 -I -B "$R/mcp/capabilities.py" --run-root "$RUN_ROOT" --doctor || status=1
+python3 -I -B "$R/mcp/client.py" --self-test || status=1
+python3 -I -B "$R/agent/approvals.py" --self-test || status=1
+
+echo "=== capabilities catalog (child-only key) + measured plot from scipy-stack ==="
+with_key python3 -I -B "$R/router/catalog.py" --out "$RUN_ROOT/catalog.json" \
+  --always-up > "$RUN_ROOT/catalog.log" 2>&1 || echo "[apps] catalog fetch failed"
+# No -I here: it implies -E, ignoring scipy-stack's PYTHONPATH. Use the
+# module python captured before launchers.sh prepended /usr/bin to PATH;
+# 2985971 and 2986135 both hit ModuleNotFoundError from the harness, not CVMFS.
+"$MODULE_PYTHON" -B -c 'import sys; import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt; import numpy as np; x=np.linspace(0,6.28,200); plt.plot(x,np.sin(x)); plt.title("adesk scipy-stack plot"); plt.savefig(sys.argv[1],dpi=90)' \
+  "$RUN_ROOT/plot.png" || status=1
+
+echo "=== v1 extra suite (keyring fix, real browse, 16 legacy gates still hard) ==="
+python3 -I -B "$R/mcp/extra_tests.py" --url "http://127.0.0.1:$MCP_PORT/mcp" \
+  --run-root "$RUN_ROOT" || status=1
+
+echo "=== v2 app drive: launch and USE apps through MCP ==="
+python3 -I -B "$R/mcp/apps_test.py" --url "http://127.0.0.1:$MCP_PORT/mcp" \
+  --token-file "$MCP_TOKEN_FILE" --run-root "$RUN_ROOT" || status=1
+
+echo "=== inter-AI transports ==="
+python3 -I -B "$R/mcp/peer_client.py" --run-root "$RUN_ROOT" || status=1
+
+echo "=== multi-model cost drive (public task text only) ==="
+with_key python3 -I -B "$R/jobs/cost_probe.py" --run-root "$RUN_ROOT" || status=1
+
+echo "=== stop recording, then count real frames ==="
+stop_recording
+python3 -I -B "$R/evals/apps_checkers.py" --run-root "$RUN_ROOT" --finalize || status=1
+
+echo "=== stop services, then hash settled logs in provenance ==="
+stop_services
+seff "$SLURM_JOB_ID" > "$RUN_ROOT/seff.txt" 2>&1 || true
+echo "=== provenance + redaction self-test ==="
+python3 -I "$R/agent/provenance.py" --run-root "$RUN_ROOT" \
+  --task "v2 end-to-end app drive, CVMFS software and multi-model cost" || status=1
+if grep -q "$SENTINEL" "$LOG" 2>/dev/null || \
+   grep -rq "$SENTINEL" "$RUN_ROOT" 2>/dev/null; then
+  echo "REDACTION_SELF_TEST=LEAK"; status=1
+else
+  echo "REDACTION_SELF_TEST=CLEAN"
+fi
+echo "=== core artifact gate (a green exit code is not a result) ==="
+artifact_missing=0
+for f in tools.json capabilities.json cost.json events.jsonl manifest.json; do
+  [ -s "$RUN_ROOT/$f" ] || { echo "ARTIFACT_GATE=FAIL missing=$f"; artifact_missing=1; }
+done
+if [ "$artifact_missing" = 0 ]; then echo "ARTIFACT_GATE=PASS files=5"; else status=1; fi
+echo "DRIVE_APPS=done status=$status bundle=$RUN_ROOT"
+exit "$status"

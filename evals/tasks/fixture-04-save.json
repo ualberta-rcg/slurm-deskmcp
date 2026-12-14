@@ -1,0 +1,10 @@
+{
+  "id": "fixture-04-save",
+  "instruction": "Save a text file containing 'hello' into the run directory.",
+  "tool_namespace": "browser",
+  "steps_allowance": 50,
+  "setup": [{"kind": "reset"}, {"kind": "save", "target": "note", "value": "hello"}],
+  "checker": {"name": "file_content", "expect": {
+    "file": "note.txt", "text": "hello\n", "state_files": ["note.txt"]
+  }}
+}

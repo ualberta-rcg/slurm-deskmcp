@@ -1,0 +1,10 @@
+{
+  "id": "fixture-05-pdf",
+  "instruction": "Export a PDF from the fixture and read back its text.",
+  "tool_namespace": "browser",
+  "steps_allowance": 50,
+  "setup": [{"kind": "reset"}, {"kind": "export_pdf", "value": "adesk fixture pdf marker"}],
+  "checker": {"name": "pdf_text", "expect": {
+    "file": "fixture.pdf", "text": "adesk fixture pdf marker"
+  }}
+}

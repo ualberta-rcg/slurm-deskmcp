@@ -1,0 +1,25 @@
+Bootstrap: docker
+From: ubuntu:24.04
+
+# WRITTEN FOR LATER (P0 build VM), NOT BUILT IN v1.
+# Supplies only the desktop-input tooling the Vulcan compute image may lack:
+# xdotool/XTEST, wmctrl/xprop for EWMH, at-spi2-core for accessibility trees,
+# plus a screenshot fallback. Apptainer ignores Dockerfile USER and has no
+# ENTRYPOINT override -- use `apptainer exec`.
+
+%post
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update
+    apt-get install -y --no-install-recommends \
+        xdotool wmctrl x11-utils x11-apps \
+        at-spi2-core python3-pyatspi \
+        imagemagick xauth ca-certificates
+    apt-get clean
+    rm -rf /var/lib/apt/lists/*
+
+%environment
+    export LC_ALL=C.UTF-8
+
+%labels
+    org.vulcan.agent-desktop.purpose desktop-input-tools
+    org.vulcan.agent-desktop.stage v2-candidate

@@ -1,0 +1,10 @@
+{
+  "id": "fixture-08-dom",
+  "instruction": "Read the DOM/a11y markers: the labelled name input and the #out element.",
+  "tool_namespace": "browser",
+  "steps_allowance": 50,
+  "setup": [{"kind": "reset"}],
+  "checker": {"name": "dom_markers", "expect": {
+    "markers": ["aria-label=\"name\"", "id=\"name\"", "id=\"out\"", "id=\"go\""]
+  }}
+}

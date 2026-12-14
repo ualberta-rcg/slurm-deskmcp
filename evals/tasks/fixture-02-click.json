@@ -1,0 +1,8 @@
+{
+  "id": "fixture-02-click",
+  "instruction": "Click the Go button on the local fixture page.",
+  "tool_namespace": "browser",
+  "steps_allowance": 50,
+  "setup": [{"kind": "reset"}, {"kind": "click", "target": "go"}],
+  "checker": {"name": "state_contains", "expect": {"clicks": ["go"]}}
+}

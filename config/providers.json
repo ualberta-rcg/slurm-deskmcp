@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "comment": "Runtime provider config. api_key_env/base_url_env are NAMES ONLY, never values. External calls default off; ADESK_EXTERNAL_CALLS=1 enables only public/non-sensitive task text. See config/MODEL_POLICY.md and docs/APPROVAL.md.",
+  "defaults": {
+    "external_calls": false,
+    "always_up_only": true,
+    "cost_split": {"aleph": 3, "zai": 1}
+  },
+  "providers": [
+    {
+      "id": "aleph",
+      "kind": "openai_compat",
+      "base_url": "https://inference.vulcan.alliancecan.ca",
+      "chat_path": "/v1/chat/completions",
+      "models_path": "/v1/models?all=true",
+      "api_key_env": "TYK_KEY",
+      "enabled": true,
+      "external": false,
+      "always_up_only": true,
+      "cost_class": "on_cluster",
+      "weight": 3,
+      "roles": ["planning", "summarize", "perception", "science", "control"],
+      "egress_verified": true,
+      "shape_verified": true
+    },
+    {
+      "id": "zai",
+      "kind": "anthropic_compat",
+      "base_url": "",
+      "base_url_env": "ANTHROPIC_BASE_URL",
+      "chat_path": "/v1/messages",
+      "models_path": "",
+      "api_key_env": "ANTHROPIC_AUTH_TOKEN",
+      "enabled": true,
+      "external": true,
+      "always_up_only": false,
+      "cost_class": "external",
+      "weight": 1,
+      "roles": ["control"],
+      "egress_verified": false,
+      "shape_verified": false,
+      "notes": "Shape IMPLIED by ANTHROPIC_* env names in ~/.claude/settings.json.zai; host and API shape are decided by jobs/provider_probe.sbatch, never guessed. Only public/non-sensitive task text may be sent."
+    },
+    {
+      "id": "openai_compat",
+      "kind": "openai_compat",
+      "base_url": "",
+      "chat_path": "/v1/chat/completions",
+      "models_path": "/v1/models",
+      "api_key_env": "ADESK_OPENAI_COMPAT_KEY",
+      "enabled": false,
+      "external": true,
+      "always_up_only": false,
+      "cost_class": "external",
+      "weight": 0,
+      "roles": [],
+      "egress_verified": false,
+      "shape_verified": true,
+      "template": true,
+      "notes": "Generic OpenAI-compatible template. Set ADESK_PROVIDER_OPENAI_COMPAT_BASE_URL (or edit base_url here) plus ADESK_EXTERNAL_CALLS=1 to use."
+    }
+  ]
+}

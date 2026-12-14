@@ -1,0 +1,8 @@
+{
+  "id": "fixture-01-title",
+  "instruction": "Open the local fixture page and report its title.",
+  "tool_namespace": "browser",
+  "steps_allowance": 50,
+  "setup": [{"kind": "reset"}],
+  "checker": {"name": "page_title", "expect": {"title": "adesk fixture ready"}}
+}

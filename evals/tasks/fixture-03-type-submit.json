@@ -1,0 +1,16 @@
+{
+  "id": "fixture-03-type-submit",
+  "instruction": "Type 'adesk' into the name field, submit it, and report the #out text.",
+  "tool_namespace": "browser",
+  "steps_allowance": 50,
+  "setup": [
+    {"kind": "reset"},
+    {"kind": "type", "target": "name", "value": "adesk"},
+    {"kind": "submit", "target": "go", "value": "adesk"}
+  ],
+  "checker": {"name": "state_contains", "expect": {
+    "typed": {"name": "adesk"},
+    "out": "submitted:adesk",
+    "submits": [{"target": "go", "value": "adesk"}]
+  }}
+}

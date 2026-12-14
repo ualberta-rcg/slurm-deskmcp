@@ -1,0 +1,35 @@
+# Deny / ask / allow policy for agent tool calls.
+# Applied by agent/approvals.py before any tools/call is dispatched.
+
+version: 1
+deny:
+  paths:
+    - "~/.ssh"
+    - "~/.aleph_tyk.env"
+    - "~/.config/slurm-queue-time-pred/site.env"
+    - ".env*"
+    - "/etc/shadow"
+    - "/etc/ood/config"
+    - "/var/www/ood"
+  commands:
+    - dd
+    - mkfs
+    - shred
+    - nc
+    - socat
+    - "scontrol reboot"
+    - "scontrol update"
+  tool_names:
+    - run_shell                      # computer-use-linux opt-in shell tool
+
+ask:
+  commands: [scancel, sbatch, "pip install", "npm install -g", "apptainer build"]
+  actions: [file_modification, software_install, job_submit, job_cancel]
+
+allow:
+  read_only_in:
+    - "/project/aip-rahimk/agent-desktop-ood"
+    - "$SCRATCH/agent-desktop"
+    - "$SLURM_TMPDIR"
+  slurm_read_only: [squeue, sacct, sinfo, scontrol show, seff, sshare]
+  loopback_http: ["127.0.0.1", localhost]

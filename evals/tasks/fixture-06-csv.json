@@ -1,0 +1,10 @@
+{
+  "id": "fixture-06-csv",
+  "instruction": "Set the spreadsheet-like cell value to 42 and read it back.",
+  "tool_namespace": "browser",
+  "steps_allowance": 50,
+  "setup": [{"kind": "reset"}, {"kind": "csv", "target": "cell", "value": "42"}],
+  "checker": {"name": "csv_value", "expect": {
+    "file": "sheet.csv", "row": "cell,42", "state_value": "42"
+  }}
+}

@@ -1,0 +1,29 @@
+# Secrets and credentials — never commit
+.env
+.env*
+*.env
+*token*
+*key*
+!third_party/*/LICENSE*
+!.gitignore
+
+# Local agent-session settings (may hold local paths/permissions)
+.claude/
+
+# Shallow clones are reproducible from jobs/clone_refs.sbatch + CLONES.md;
+# keep their (large) contents and nested .git dirs out of this repo.
+third_party/*/
+!third_party/CLONES.md
+
+# Containers and run artifacts (large / rotated)
+*.sif
+images/*.sif
+runs/*
+!runs/README.md
+*.mp4
+*.tar
+*.tar.gz
+__pycache__/
+*.pyc
+.venv/
+venv/

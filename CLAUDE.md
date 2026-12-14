@@ -1,0 +1,50 @@
+# CLAUDE.md — agent-desktop-ood
+
+Project-local rules for agent sessions working in this directory. Organization
+cluster policy (`/etc/claude-code/CLAUDE.md`) and the Alliance skills
+(`alliance-slurm`, `alliance-cvmfs`, `alliance-docs`) take precedence.
+
+## Cluster rules (non-negotiable)
+
+- Never run heavy work on the login node: no Python, no compiles, no `pip
+  install`, no `cargo build`, no image builds. Submit through Slurm or use
+  `salloc` first.
+- Job scripts start with `#!/bin/bash` (Lua plugin checks it). Always set
+  `--account`, `--time`, `--mem`, `--cpus-per-task`. Never set `--partition`.
+- Verify module versions with `module spider` and GPU types with
+  `sinfo -h -o "%G" --Node | sort -u` before writing flags. Default `--mem`
+  (500M), `--time` (60 min) and `--cpus-per-task` (1) will burn you.
+- Fractional GPU syntax is currently unresolved: org policy says
+  `--gres=gpu:l40s:<2|3|4>:1`, the installed `alliance-slurm` skill says
+  dot notation `gpu:l40s.4:1`, and `autonomous-researcher-v1` used `l40s.2:1`.
+  Settled by a Phase 0.5 probe; do not guess it.
+- All job I/O to `$SCRATCH/agent-desktop/`; use `$SLURM_TMPDIR` for
+  I/O-intensive scratch; only cleaned small results in `/project`.
+  Override `HF_HOME` and `XDG_CACHE_HOME` to `$SCRATCH`.
+- Compute nodes have only a whitelisted Squid proxy. Use HTTPS git URLs; stage
+  wheels/tarballs first. `no_proxy=127.0.0.1,localhost` for loopback services.
+- Do not read credentials (`.env` files, SSH keys, tokens, histories). Do not
+  enumerate users or collect PII. Do not enter other users' directories.
+- No `sleep` loops inside job scripts; no tight polling. Use `sbatch --wait`
+  from a background shell for a single completion notification.
+
+## Project rules
+
+- **Do not modify `/var/www/ood`, `/etc/ood`, or any system config in v1.**
+  `desktop/` adapts the OOD XFCE launcher by copying and trimming, not editing.
+- `TYK_KEY` stays in `~/.aleph_tyk.env`. We never open or inspect that file in an
+  agent session; a job may source it at runtime, passing it only as a child
+  process env var. No key on an `sbatch` command line or `--export`, no `set -x`,
+  no `env`/header dumps, no key-shaped strings in logs, screenshots, traces or
+  `connection.yml`. Sentinel redaction self-test is mandatory in probes.
+- `config/external_providers.yml` is `enabled: false`. Enabling an external
+  frontier model requires `docs/APPROVAL.md` sign-off and DRAC consultation.
+- Keep `/anthropic` and `/v1` as separate adapters; never retro-fit Anthropic
+  SDK calls into an OpenAI-compatible provider file.
+- Provenance follows
+  `/scratch/rahimk/repos/example-using-agenticai/naca-papers/PROCESS.md`:
+  every failed run's log is kept, `job id -> outcome -> what changed` changelog,
+  "a green exit code is not a result", three independent validation bars for
+  science tasks.
+- Add gathered (non-cloned) references to `REFERENCES.md` and `references/`;
+  pin actual clones by commit in `third_party/CLONES.md`.

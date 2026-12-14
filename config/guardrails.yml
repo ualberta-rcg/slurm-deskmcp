@@ -1,0 +1,48 @@
+# Human-oversight checklist and operational limits.
+# Source: Alliance draft "Using AI Agents" (Sept 2026, {{Draft}}, topic still
+# under review) + drac-agent-skills login-node/HPC guardrails.
+
+version: 1
+job:
+  max_walltime: "02:00:00"     # walltime is the blast-radius cap
+  require_flags: [account, time, mem, cpus-per-task]
+  forbid_flags: [partition]
+  listeners: loopback_only
+  no_writes_to_home_config: true
+
+confirm_before:
+  - file_modification
+  - software_install
+  - job_submit
+  - job_cancel
+
+never:
+  - delete_data
+  - display_or_modify_credentials
+  - enter_unrelated_directories
+  - expose_sensitive_data_to_external_provider
+
+summarize_actions: true
+
+tool_allowlist_namespaces:
+  - desktop.*
+  - browser.*
+  - science.*
+  - slurm.*       # status only in v1; cancel requires ask
+  - router.*
+  - image.*       # v2 capability-gated; on-cluster content only
+  - app.*         # v2 capability group "apps" is off by default
+
+sidecar:
+  computer_use_linux_enable_shell: false
+  screenshot_backend: x11
+  mcp_transport: [stdio, "http://127.0.0.1/mcp"]
+
+budgets:
+  max_agent_steps: 50
+  max_tokens_per_run: null      # set from measured costs after the first eval
+  max_cost_units_per_run: 200   # v2: comparable units, not a price quote
+  bounded_retry_deadline_seconds: 180
+
+attribution:
+  every_event_has: [job_id, step, model, tool, timestamp]

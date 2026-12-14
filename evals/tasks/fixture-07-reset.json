@@ -1,0 +1,11 @@
+{
+  "id": "fixture-07-reset",
+  "instruction": "Click Go, then reset the fixture and verify the state is clean.",
+  "tool_namespace": "browser",
+  "steps_allowance": 50,
+  "setup": [
+    {"kind": "click", "target": "go"},
+    {"kind": "reset"}
+  ],
+  "checker": {"name": "state_clean", "expect": {"clicks": [], "reset_count": 1}}
+}
