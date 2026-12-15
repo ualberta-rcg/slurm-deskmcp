@@ -399,6 +399,35 @@ notification (no tight polling). Verified in array 2986693 tasks 0–7 plus
 manifests=11 REDACTION_SELF_TEST=CLEAN`, `problems={}`, all eight array tasks
 `DRIVE_APPS=done status=0` and all suites green.
 
+## 4d. Thorough system drive (v4)
+
+```bash
+sbatch --wait jobs/system_drive.sbatch
+```
+
+`jobs/system_drive.sbatch` (8 cores/32G/1h30) is the additive "use the system as
+usual" acceptance: it reuses the allocated Xvfb/XFCE/Chrome/fixture/MCP/Unix
+stack and the existing suites (`mcp/extra_tests.py`, `mcp/apps_test.py`,
+`mcp/peer_client.py`, `evals/apps_checkers.py --finalize`, `jobs/cost_probe.py`),
+then adds `mcp/system_drive.py`'s gates: `APP_SWEEP_GATE` (launch/observe more
+of `mcp/apps.py:CATALOG`; `chrome` skipped because the CDP instance is already
+running), `CDP_MULTITAB_GATE` (two live targets, snapshot refs + CDP click,
+screenshot-vs-DOM URL agreement), `FIXTURE_LADDER_RESULT ok=8/8` (the eight
+`evals/tasks/*.json` driven through `browser.fixture_action`/`fixture_get` and
+validated with `evals/checkers.py:check()`, instead of `evals/run_suite.py`'s raw
+urllib replay), and `SYSTEM_DRIVE_RESULT ok=N/N`.
+
+It also performs the **in-job software install**: `virtualenv --no-download`
+then `pip install --no-index --no-cache-dir <DESKMCP_WHEEL:-six>` from the
+Alliance wheelhouse into `$SCRATCH/slurm-deskmcp/venvs/`, followed by a real
+import from that venv and `INSTALL_GATE=PASS`. If the wheelhouse is unreachable,
+`INSTALL_GATE=FAIL reason=...` and `WHEELHOUSE_UNAVAILABLE` are logged as an
+honest negative with `status=1` — no gate loosening, no `--no-index` removal, no
+login-node install. `DESKMCP_EXTERNAL_CALLS=0` keeps screen-derived content
+on-cluster. All existing markers plus `ARTIFACT_GATE=PASS files=5`,
+`PROVENANCE=done ... redaction=CLEAN` and `REDACTION_SELF_TEST=CLEAN` still
+apply; final marker `SYSTEM_DRIVE_JOB=done status=0`.
+
 ## 5. After a run
 
 ```bash
@@ -440,4 +469,6 @@ not commit `.env`, tokens, keys, SIFs, recordings, or run directories (see
 | `PROVIDER_REACH ... shape=unknown` / `EGRESS_GATE usable=False` | Z.ai blocked or both API shapes answered identical codes; the probe fails closed by design. Record the honest negative, skip GLM stages, do not guess the shape |
 | `EXTERNAL_RESULT ok=no` with `problems=...` | reason codes: `zai_model_missing` (check `provider_host.env` / `MODEL_FACT_GATE`), `toolset_unsupported`/`beta_rejected` (gateway rejected tools or `anthropic-beta`), `call_failed`, `fallback_only`, `no_external_cost_row`. No gate loosening; keep the failed log |
 | `ZAI_CHILD=FAIL reason=...` | exception TYPE only, never a token value. Check that `~/.claude/settings.json.zai.max` is readable IN-JOB and has `ANTHROPIC_AUTH_TOKEN` + a model fact; `config/redaction.yml never_print` still applies |
+| `INSTALL_GATE=FAIL` / `WHEELHOUSE_UNAVAILABLE` in `jobs/system_drive.sbatch` | `$RUN_ROOT/install.log`; Alliance wheelhouse or `virtualenv` unavailable behind Squid. Honest negative with `status=1`, no `--no-index` removal, no gate loosening |
+| `SYSTEM_DRIVE_RESULT` below N/N or `APP_SWEEP_GATE=FAIL` | `$RUN_ROOT/system_drive/gates.json` per-gate detail; `apps.json` liveness, `browser_sweep.json` for CDP targets/screenshot URLs, `fixture_*.json` for ladder items |
 | Duplicate `/api/anthropic` in the GLM URL | `provider_host.env` must export only the HOST as `DESKMCP_PROVIDER_ZAI_BASE_URL`; the probe's `chat_path` already carries `/api/anthropic`. Never inject `ANTHROPIC_BASE_URL` into the child env |
