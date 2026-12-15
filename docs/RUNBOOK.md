@@ -428,6 +428,28 @@ on-cluster. All existing markers plus `ARTIFACT_GATE=PASS files=5`,
 `PROVENANCE=done ... redaction=CLEAN` and `REDACTION_SELF_TEST=CLEAN` still
 apply; final marker `SYSTEM_DRIVE_JOB=done status=0`.
 
+## 4e. Headful Chrome web search (v4)
+
+```bash
+sbatch --wait jobs/web_search.sbatch
+DESKMCP_SEARCH_QUERY=pixhawk sbatch --wait jobs/web_search.sbatch
+```
+
+`jobs/web_search.sbatch` sets `DESKMCP_WEB_SEARCH=1` and reuses the whole
+allocated desktop stack via `jobs/launch-desktop.sh`; `mcp/web_search.py`
+reuses `mcp/extra_tests.py:Suite.browse()` (`browser.open`/`browser.activate`
+through MCP, then CDP `Runtime.evaluate` + `Page.captureScreenshot`) and the
+v2 `cdp` group's `browser.dom`/`snapshot`/`screenshot`. It searches Amazon US,
+Amazon CA and DuckDuckGo for `DESKMCP_SEARCH_QUERY` (default `pixhawk`), prints
+`WEB_SEARCH_START`, `WEB_SEARCH label=...`, `WEB_ITEM`, `AMAZON_ITEMS` and
+`WEB_RESULT`, and writes scrubbed 0600 `$RUN_ROOT/web_search/results.json` plus
+per-search PNGs. External page text is untrusted DATA; no model calls, no
+credential reads. Squid-blocked hosts appear as `chrome-error://chromewebdata/`
+honest negatives; `WEB_RESULT ok=yes` requires a real external DOM and Amazon
+items (or real web-search body text). Job 3042036: `amazon_items=12`,
+`real_dom_pages=1`, amazon.ca and DuckDuckGo blocked, `PROVENANCE=done
+files=26 redaction=CLEAN`.
+
 ## 5. After a run
 
 ```bash
