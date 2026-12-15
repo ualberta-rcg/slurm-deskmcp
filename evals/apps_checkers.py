@@ -43,7 +43,10 @@ def frames(path):
     """ffprobe's counted frames; 0 means the recording never produced video."""
     p = Path(path)
     if not p.is_file():
-        return {"ok": False, "frames": 0, "reason": "missing"}
+        # Same shape as the success case: finalize() prints bytes/path, so a
+        # missing recording must FAIL the gate, not crash with KeyError (3040021).
+        return {"ok": False, "frames": 0, "reason": "missing",
+                "path": str(p), "bytes": 0}
     try:
         out = subprocess.run(
             ["ffprobe", "-v", "error", "-select_streams", "v:0", "-count_frames",

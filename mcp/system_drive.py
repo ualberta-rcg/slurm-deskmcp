@@ -16,8 +16,11 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import signal
+import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -149,26 +152,71 @@ class Suite:
         self.gate("cdp_target_lifecycle", closed.get("closed") == tid2,
                   {"closed": closed.get("closed", ""), "expected": tid2})
 
+    def _fixture_server(self, run_dir):
+        """Fresh fixture server per task on the SAME claimed loopback port.
+
+        `browser.fixture_action` in mcp/server.py talks to $DESKMCP_FIXTURE_PORT,
+        so the MCP tool ladder still drives every action. A shared server would
+        accumulate `reset_count` across tasks and break `state_clean` (3040021).
+        """
+        return subprocess.Popen(
+            [sys.executable, "-I", str(PROJECT / "evals" / "fixtures" / "server.py"),
+             "--port", str(self.fixture), "--run-dir", str(run_dir)],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def _wait_ready(self, timeout=10):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            try:
+                with urllib.request.urlopen(
+                        f"http://127.0.0.1:{self.fixture}/health", timeout=1):
+                    return True
+            except (OSError, urllib.error.HTTPError):
+                time.sleep(0.2)
+        return False
+
     def fixture_ladder(self):
         """Drive the 8 deterministic fixtures through MCP tools, not raw urllib."""
+        # The job's shared fixture server is done with by now (earlier suites ran
+        # first); retire it so each task gets an isolated state file.
+        pid = os.environ.get("DESKMCP_FIXTURE_PID", "")
+        if pid.isdigit():
+            try:
+                os.kill(int(pid), signal.SIGTERM)
+            except OSError:
+                pass
+            time.sleep(0.3)
         tasks = sorted((PROJECT / "evals" / "tasks").glob("*.json"))
         results = []
         for path in tasks:
             task = json.loads(path.read_text())
-            self.call("browser.fixture_action", {"kind": "reset"})
-            for action in task.get("setup", []):
-                self.call("browser.fixture_action",
-                          {"kind": action.get("kind", ""),
-                           "target": str(action.get("target", "")),
-                           "value": str(action.get("value", ""))})
-            state = self.call("browser.fixture_get", {})
+            td = self.out / "fixtures" / task.get("id", "unknown")
+            td.mkdir(parents=True, exist_ok=True)
+            proc = self._fixture_server(td)
             try:
-                with urllib.request.urlopen(
-                        f"http://127.0.0.1:{self.fixture}/", timeout=5) as r:
-                    (self.root / "page.html").write_bytes(r.read())
-            except OSError:
-                pass
-            result = check(task, self.root)
+                if not self._wait_ready():
+                    results.append({"id": task.get("id"), "passed": False,
+                                    "reason": "fixture server failed to start"})
+                    continue
+                for action in task.get("setup", []):
+                    self.call("browser.fixture_action",
+                              {"kind": action.get("kind", ""),
+                               "target": str(action.get("target", "")),
+                               "value": str(action.get("value", ""))})
+                state = self.call("browser.fixture_get", {})
+                try:
+                    with urllib.request.urlopen(
+                            f"http://127.0.0.1:{self.fixture}/", timeout=5) as r:
+                        (td / "page.html").write_bytes(r.read())
+                except OSError:
+                    pass
+                result = check(task, td)
+            finally:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
             results.append(result)
             self.save(f"fixture_{task.get('id', 'unknown')}.json",
                       {"task": task.get("id"), "state": state, "result": result})

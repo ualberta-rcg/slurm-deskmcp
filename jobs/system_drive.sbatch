@@ -136,9 +136,13 @@ python3 -I -B "$R/jobs/verify_claims.py" || exit 1
 deskmcp_start_xfce || exit 1
 python3 -I -B "$R/evals/fixtures/server.py" --port "$DESKMCP_FIXTURE_PORT" \
   --run-dir "$RUN_ROOT" > "$RUN_ROOT/fixture.log" 2>&1 &
-DESKMCP_PIDS+=($!)
+FIXTURE_PID=$!
+DESKMCP_PIDS+=($FIXTURE_PID)
+# The fixture ladder retires this shared server and starts one per task, so
+# each deterministic checker sees a fresh fixture_state.json.
+export DESKMCP_FIXTURE_PID=$FIXTURE_PID
 deskmcp_start_chrome "http://127.0.0.1:$DESKMCP_FIXTURE_PORT/" || exit 1
-deskmcp_start_recording "$RUN_ROOT/system_session.mp4"
+deskmcp_start_recording "$RUN_ROOT/apps_session.mp4"
 
 python3 -I "$R/mcp/server.py" --port "$MCP_PORT" --run-root "$RUN_ROOT" \
   --token-file "$MCP_TOKEN_FILE" > "$RUN_ROOT/mcp.log" 2>&1 &
