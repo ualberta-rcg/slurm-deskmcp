@@ -90,7 +90,16 @@ curl -s -o /dev/null --max-time 3 "http://127.0.0.1:$MCP_PORT/health" || {
 # loopback services. A foreign process on a reused port cannot satisfy this.
 python3 -I -B "$DESKMCP_ROOT/jobs/verify_claims.py" --health || exit 1
 python3 -I "$DESKMCP_ROOT/mcp/client.py" --self-test || log main "client self-test FAILED"
-if [ "${DESKMCP_EXTRA_TESTS:-0}" = "1" ]; then
+if [ "${DESKMCP_WEB_SEARCH:-0}" = "1" ]; then
+  # Headful Chrome web-search drive through the MCP tools + CDP readback.
+  python3 -I -c 'import ast,sys; [ast.parse(open(f).read(), f) for f in sys.argv[1:]]' \
+    "$DESKMCP_ROOT/mcp/cdp.py" "$DESKMCP_ROOT/mcp/extra_tests.py" \
+    "$DESKMCP_ROOT/mcp/web_search.py" "$DESKMCP_ROOT/mcp/server.py" \
+    || { log main "python syntax gate failed"; exit 1; }
+  python3 -I "$DESKMCP_ROOT/mcp/web_search.py" --url "http://127.0.0.1:$MCP_PORT/mcp" \
+    --run-root "$RUN_ROOT" --query "${DESKMCP_SEARCH_QUERY:-pixhawk}" \
+    || log main "web search had failures (see above)"
+elif [ "${DESKMCP_EXTRA_TESTS:-0}" = "1" ]; then
   # In-job syntax gate (no bytecode written into project space).
   python3 -I -c 'import ast,sys; [ast.parse(open(f).read(), f) for f in sys.argv[1:]]' \
     "$DESKMCP_ROOT/mcp/cdp.py" "$DESKMCP_ROOT/mcp/extra_tests.py" "$DESKMCP_ROOT/mcp/server.py" \
@@ -104,8 +113,8 @@ else
 fi
 
 # --- agent loop (only when a key is available in the job env) ---
-if [ "${DESKMCP_EXTRA_TESTS:-0}" = "1" ]; then
-  log main "agent loop skipped (extra test suite mode)"
+if [ "${DESKMCP_EXTRA_TESTS:-0}" = "1" ] || [ "${DESKMCP_WEB_SEARCH:-0}" = "1" ]; then
+  log main "agent loop skipped (test suite mode)"
 elif [ "${DESKMCP_RUN_AGENT:-0}" = "1" ] && [ -n "${TYK_KEY:-}" ]; then
   DESKMCP_TASK=${DESKMCP_TASK:-"Open the local fixture, type 'adesk' into the name field, submit it, and report the resulting #out text using the connector tools."}
   python3 -I "$DESKMCP_ROOT/agent/loop.py" --task "$DESKMCP_TASK" \
