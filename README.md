@@ -44,6 +44,16 @@ REDACTION_SELF_TEST=CLEAN`, all suites green, all array tasks COMPLETED. A
 follow-up app drive (2986741) added a hard `ARTIFACT_GATE=PASS files=5`; the
 science rerun (2986758) kept `SCIENCE_GATES` 4/4 at α=1.02056.
 
+**v4 thorough system drive (3040604):** an in-job
+`virtualenv --no-download` + `pip install --no-index` from the Alliance
+wheelhouse (`INSTALL_GATE=PASS wheel=six`), an app sweep over five allowlisted
+apps (`APP_SWEEP_GATE=PASS`), a two-tab CDP drive with screenshot-vs-DOM URL
+agreement (`CDP_MULTITAB_GATE=PASS`), and the eight deterministic fixtures
+driven through MCP tools (`FIXTURE_LADDER_RESULT ok=8/8`,
+`SYSTEM_DRIVE_RESULT ok=5/5`). First run 3040021 exposed two real defects,
+fixed in `1651f46`; failed log retained. Commits and a changelog row per
+change/run are now the default workflow.
+
 **v3 (2026-12-14):** renamed to `slurm-deskmcp` (`DESKMCP_` / `deskmcp-*`),
 moved the checkout to `/project/aip-rahimk/slurm-deskmcp` and job I/O to
 `$SCRATCH/slurm-deskmcp`. Z.ai egress was opened: probe 3036021 measured
