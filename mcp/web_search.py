@@ -32,6 +32,12 @@ from extra_tests import Suite  # noqa: E402
 from apps_checkers import capability_groups  # noqa: E402
 
 
+def call_tool(suite, name, args=None):
+    """extra_tests.Suite.call returns (payload, event); unwrap the payload."""
+    payload, _event = suite.call(name, args or {})
+    return payload if isinstance(payload, dict) else {}
+
+
 def search_urls(query):
     q = urllib.parse.quote_plus(query)
     return [
@@ -52,7 +58,8 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     suite = Suite(args.url, str(root))
     port = int(os.environ.get("CDP_PORT", "0"))
-    caps = capability_groups(root / "capabilities.json")
+    caps = capability_groups(root / "capabilities.json",
+                             require=("xtest", "cdp", "images"))
     print(f"WEB_SEARCH_START query={args.query!r} cdp_version="
           f"{bool(version(port))} caps={caps.get('ok')} tools={caps.get('tool_count', 0)}")
 
@@ -62,9 +69,9 @@ def main():
         dom = info.get("dom") or {}
         items = dom.get("items") or []
         tid = str(info.get("target_id", ""))
-        dom_tool = suite.call("browser.dom", {"id": tid}) if tid else {}
-        snap = suite.call("browser.snapshot", {"id": tid}) if tid else {}
-        shot = suite.call("browser.screenshot", {"id": tid}) if tid else {}
+        dom_tool = call_tool(suite, "browser.dom", {"id": tid}) if tid else {}
+        snap = call_tool(suite, "browser.snapshot", {"id": tid}) if tid else {}
+        shot = call_tool(suite, "browser.screenshot", {"id": tid}) if tid else {}
         print(f"WEB_SEARCH label={label} requested={url} "
               f"dom_url={dom.get('url', '')!r} title={dom.get('title', '')!r} "
               f"items={len(items)} body_bytes={dom.get('body_bytes', 0)} "
