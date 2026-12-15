@@ -254,3 +254,24 @@ distinct models called successfully (`qwen38-27b`, `qwen4-35b-a3b`,
 Still UNVERIFIED: whether `/anthropic` forwards client-defined toolsets/beta
 headers, external API host allowlist membership, and the
 `computer-use-linux` / `mcp-vnc` sidecars.
+
+## 2026-12-14 cutover (v3)
+
+The checkout moved to `/project/aip-rahimk/slurm-deskmcp` with a `DESKMCP_` /
+`deskmcp-*` prefix rename. New job I/O root: `/scratch/rahimk/slurm-deskmcp/`
+(`{logs,runs,cache,hf_cache,images}`); no symlink bridge at the old scratch
+root, so the historical paths above stay verbatim and their files remain where
+they were. A checkout-only compatibility symlink sits at
+`/project/aip-rahimk/agent-desktop-ood`.
+
+- Reach verdict (3036021): `PROVIDER_REACH status=reachable host=https://api.z.ai
+  anthropic=401 openai=200 shape=anthropic_compat
+  chat_path=/api/anthropic/v1/messages`, `EGRESS_GATE usable=True`,
+  `MODEL_FACT_GATE=PASS`. This resolves the "external API host allowlist
+  membership" question for this host.
+- Real GLM calls (3036229, 3036234, 3036335) with public text only; toolset and
+  opt-in `anthropic-beta` header forwarding verified through our own
+  `/anthropic` adapter. DRAC consultation on data residency remains
+  outstanding; the Claude frontier flag stays off.
+- `computer-use-linux` / `mcp-vnc` sidecars still cannot build behind Squid
+  (npm 000); the stdlib ctypes XTEST/CDP/AT-SPI fallback remains authoritative.

@@ -89,7 +89,7 @@ def http_status(url, timeout=12):
 class Suite:
     def __init__(self, url, run_root):
         self.c = MCPClient(url, run_root=run_root,
-                           token_file=os.environ.get("ADESK_MCP_TOKEN_FILE", ""))
+                           token_file=os.environ.get("DESKMCP_MCP_TOKEN_FILE", ""))
         self.out = Path(run_root) / "extra"
         self.out.mkdir(parents=True, exist_ok=True)
         self.results = []
@@ -342,7 +342,7 @@ class Suite:
         print(f"AMAZON_ITEMS count={len(items)}")
 
         # --- Amazon-SHAPED local mirror: prove item extraction when blocked ----
-        mirror_url = (f"http://127.0.0.1:{os.environ.get('ADESK_FIXTURE_PORT', '0')}"
+        mirror_url = (f"http://127.0.0.1:{os.environ.get('DESKMCP_FIXTURE_PORT', '0')}"
                       "/amazon")
         mirror = self.browse(mirror_url, label="browse_mirror")
         self.save("browse_mirror.json", mirror)

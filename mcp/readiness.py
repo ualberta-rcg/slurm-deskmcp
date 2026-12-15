@@ -18,7 +18,7 @@ from pathlib import Path
 
 
 def allocation_doc(path=None):
-    p = Path(path or os.environ.get("ADESK_ALLOCATION", "") or
+    p = Path(path or os.environ.get("DESKMCP_ALLOCATION", "") or
              Path(os.environ.get("RUN_ROOT", ".")) / "allocation.json")
     return json.loads(p.read_text())
 
@@ -26,7 +26,7 @@ def allocation_doc(path=None):
 def ownership(doc=None, token=None):
     """Return a list of problems; empty means this job owns its allocation."""
     doc = doc or allocation_doc()
-    token = token if token is not None else os.environ.get("ADESK_CLAIM_TOKEN", "")
+    token = token if token is not None else os.environ.get("DESKMCP_CLAIM_TOKEN", "")
     problems = []
     if not token or token != doc.get("claim_token"):
         problems.append("claim_token")
@@ -39,7 +39,7 @@ def ownership(doc=None, token=None):
 
 def health_claim(port, token=None, timeout=3):
     """Return True only if the service on `port` echoes OUR claim token."""
-    token = token if token is not None else os.environ.get("ADESK_CLAIM_TOKEN", "")
+    token = token if token is not None else os.environ.get("DESKMCP_CLAIM_TOKEN", "")
     if not token:
         return False
     try:

@@ -23,9 +23,9 @@ routing:
   capability_flags: [vision, video, tools, reasoning, system_prompt]
   request_schema_from: [endpoints.primary, input_map, custom_params]
   providers_config: config/providers.json
-  cost_split: {aleph: 3, zai: 1}       # ADESK_COST_SPLIT overrides at runtime
-  always_up_only_env: ADESK_ALWAYS_UP_ONLY
-  external_calls_env: ADESK_EXTERNAL_CALLS
+  cost_split: {aleph: 3, zai: 1}       # DESKMCP_COST_SPLIT overrides at runtime
+  always_up_only_env: DESKMCP_ALWAYS_UP_ONLY
+  external_calls_env: DESKMCP_EXTERNAL_CALLS
   external_503: "fallback, not cold-start retry (router/retry.py on_cluster=False)"
 
 errors:

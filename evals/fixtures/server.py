@@ -3,7 +3,7 @@
 
 Standard library only. Run INSIDE the Slurm job:
 
-    python3 -I evals/fixtures/server.py --port "$ADESK_FIXTURE_PORT" \
+    python3 -I evals/fixtures/server.py --port "$DESKMCP_FIXTURE_PORT" \
         --run-dir "$RUN_ROOT"
 
 The page's own controls POST to /action, and the MCP connector tool
@@ -166,7 +166,7 @@ def apply_action(kind, target, value, run_dir: Path, state: dict):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "adesk-fixture/0.1"
+    server_version = "deskmcp-fixture/0.1"
     run_dir: Path = Path(".")
 
     def log_message(self, fmt, *a):
@@ -191,7 +191,7 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path == "/health":
             # Ownership echo for jobs/verify_claims.py: a foreign service on a
             # reused loopback port must not make our readiness gate go green.
-            claim = os.environ.get("ADESK_CLAIM_TOKEN", "")
+            claim = os.environ.get("DESKMCP_CLAIM_TOKEN", "")
             self._send(200, json.dumps({"ok": True, "claim": claim}).encode())
         elif self.path.startswith("/file/"):
             name = self.path[len("/file/"):].split("?", 1)[0]

@@ -2,7 +2,7 @@
 """Run the deterministic fixture suite against the loopback fixture server.
 
     python3 -I evals/run_suite.py --tasks-dir evals/tasks \
-        --run-dir "$RUN_ROOT/evals" --server-port "$ADESK_FIXTURE_PORT"
+        --run-dir "$RUN_ROOT/evals" --server-port "$DESKMCP_FIXTURE_PORT"
 
 Each task gets its own subdirectory and its own short-lived server on loopback,
 so checkers cannot see another task's state. `setup` actions are replayed over
@@ -113,7 +113,7 @@ def main():
     ap.add_argument("--tasks-dir", default=str(HERE / "tasks"))
     ap.add_argument("--run-dir", default=".")
     ap.add_argument("--server-port", type=int, default=18000)
-    ap.add_argument("--server-ports", default=os.environ.get("ADESK_EVAL_PORTS", ""),
+    ap.add_argument("--server-ports", default=os.environ.get("DESKMCP_EVAL_PORTS", ""),
                     help="allocator-claimed comma-separated ports, one per task")
     ap.add_argument("--results", default=str(HERE / "results" / "summary.json"))
     args = ap.parse_args()

@@ -6,7 +6,7 @@ listed and refused. Unknown capability names fail closed. Every transport
 (loopback /mcp, stdio, node-local Unix socket) uses these same specs, dispatch,
 ALLOWED_PREFIXES and DENIED_TOOLS so another AI sees one contract.
 
-    ADESK_CAPABILITIES=core,xtest,cdp,images,a11y    # default, apps off
+    DESKMCP_CAPABILITIES=core,xtest,cdp,images,a11y    # default, apps off
 """
 from __future__ import annotations
 
@@ -81,7 +81,7 @@ SPECS = [
      {"type": "object", "properties": {"path": {"type": "string"},
       "preset": {"type": "string", "enum": ["xga", "wxga", "native"]}},
       "required": ["path"]}, "images", "ro", "image_scale"),
-    ("image.som", "Set-of-Marks overlay from DOM/a11y rects (ADESK_SOM=1 only).",
+    ("image.som", "Set-of-Marks overlay from DOM/a11y rects (DESKMCP_SOM=1 only).",
      {"type": "object", "properties": {"path": {"type": "string"},
       "rects": {"type": "array"}}, "required": ["path"]}, "images", "side", "image_som"),
     ("image.content", "Bounded PNG content block for an image-capable model (on-cluster only).",
@@ -109,7 +109,7 @@ OVERRIDES = {
 
 
 def configured_groups():
-    raw = os.environ.get("ADESK_CAPABILITIES", "")
+    raw = os.environ.get("DESKMCP_CAPABILITIES", "")
     names = tuple(n.strip() for n in raw.split(",") if n.strip()) if raw else DEFAULT_GROUPS
     if not set(names) <= GROUPS:
         return frozenset({"core"}), [n for n in names if n not in GROUPS]

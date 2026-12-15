@@ -2,21 +2,21 @@
 # Short in-job diagnostic for the CVMFS scipy-stack/matplotlib failure in
 # 2985971 and 2986135. No display, no credentials, no heavy work.
 #   sbatch jobs/app_diag.sbatch
-#SBATCH --job-name=adesk-app-diag
+#SBATCH --job-name=deskmcp-app-diag
 #SBATCH --account=aip-rahimk
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=2
 #SBATCH --mem=2G
 #SBATCH --time=00:10:00
-#SBATCH --output=/scratch/rahimk/agent-desktop/logs/%x_%j.out
-#SBATCH --error=/scratch/rahimk/agent-desktop/logs/%x_%j.err
+#SBATCH --output=/scratch/rahimk/slurm-deskmcp/logs/%x_%j.out
+#SBATCH --error=/scratch/rahimk/slurm-deskmcp/logs/%x_%j.err
 # NO --partition (Lua auto-routing). NO --gres (CPU-only).
 
-source /project/aip-rahimk/agent-desktop-ood/jobs/env.sh
+source /project/aip-rahimk/slurm-deskmcp/jobs/env.sh
 set +x
 umask 077
-R=$ADESK_ROOT
+R=$DESKMCP_ROOT
 
 module --force purge >/dev/null 2>&1 || true
 for m in StdEnv/2026 python/3.14.7 scipy-stack/2026b gnuplot/6.0.3 ffmpeg/9.0.2; do

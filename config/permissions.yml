@@ -6,6 +6,7 @@ deny:
   paths:
     - "~/.ssh"
     - "~/.aleph_tyk.env"
+    - "~/.claude/settings.json.zai*"   # in-job only; never opened by an agent session
     - "~/.config/slurm-queue-time-pred/site.env"
     - ".env*"
     - "/etc/shadow"
@@ -28,8 +29,8 @@ ask:
 
 allow:
   read_only_in:
-    - "/project/aip-rahimk/agent-desktop-ood"
-    - "$SCRATCH/agent-desktop"
+    - "/project/aip-rahimk/slurm-deskmcp"
+    - "$SCRATCH/slurm-deskmcp"
     - "$SLURM_TMPDIR"
   slurm_read_only: [squeue, sacct, sinfo, scontrol show, seff, sshare]
   loopback_http: ["127.0.0.1", localhost]

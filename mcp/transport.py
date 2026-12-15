@@ -20,11 +20,11 @@ import registry  # noqa: E402
 from client import hash_observation, scrub  # noqa: E402
 
 PROTOCOL_VERSION = "2025-06-18"
-SERVER_INFO = {"name": "adesk-mcp-peer", "version": "0.2.0"}
+SERVER_INFO = {"name": "deskmcp-mcp-peer", "version": "0.2.0"}
 
 
 def token_path():
-    p = os.environ.get("ADESK_PEER_TOKEN_FILE")
+    p = os.environ.get("DESKMCP_PEER_TOKEN_FILE")
     if p:
         return Path(p)
     return Path(os.environ.get("RUN_ROOT", ".")) / "peer.token"
@@ -43,7 +43,7 @@ def ensure_token():
 def authorized(msg, expected):
     import secrets
     return bool(expected and secrets.compare_digest(
-        str(msg.get("adesk_token", "")), expected))
+        str(msg.get("deskmcp_token", "")), expected))
 
 
 def record_event(method, name, result, source):

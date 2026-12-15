@@ -1,4 +1,4 @@
-# Agent Desktop System (Vulcan)
+# slurm-deskmcp (Vulcan)
 
 A science-ready desktop capability for AI agents on the Vulcan HPC cluster: one
 Slurm job gives an agent a collision-proof allocated XFCE desktop, a headful
@@ -44,10 +44,24 @@ REDACTION_SELF_TEST=CLEAN`, all suites green, all array tasks COMPLETED. A
 follow-up app drive (2986741) added a hard `ARTIFACT_GATE=PASS files=5`; the
 science rerun (2986758) kept `SCIENCE_GATES` 4/4 at α=1.02056.
 
-**Honest negatives, kept in the logs:** the Z.ai/GLM API host is not on the
-compute-node Squid allowlist (`PROVIDER_REACH ... status=unreachable`, 2985534),
-so external calls were never made and the always-up Aleph models carry the cost
-split (`providers=1`, five distinct models). The three optional Rust/Node
+**v3 (2026-12-14):** renamed to `slurm-deskmcp` (`DESKMCP_` / `deskmcp-*`),
+moved the checkout to `/project/aip-rahimk/slurm-deskmcp` and job I/O to
+`$SCRATCH/slurm-deskmcp`. Z.ai egress was opened: probe 3036021 measured
+`reachable`, `shape=anthropic_compat`,
+`chat_path=/api/anthropic/v1/messages`, `EGRESS_GATE usable=True`. Dedicated
+job 3036229 made a real `glm-5.3` `/v1/messages` call with public tool specs
+(`EXTERNAL_RESULT ok=yes`, `tools_sent=yes`, 312 tokens); 3036234 split five
+roles across `providers=2` with `external_calls=1`; 3036335 confirmed opt-in
+`anthropic-beta` forwarding. Post-rename acceptance stayed green
+(`ISOLATION_RESULT ok=19/19`, `SCIENCE_GATES` 4/4). The GLM key is read only
+in-job from `~/.claude/settings.json.zai.max` and passed as a child-process
+env var; no screen-derived content leaves the cluster.
+
+**Honest negatives, kept in the logs:** the Z.ai/GLM API host was not on the
+compute-node Squid allowlist until 2026-12-14
+(`PROVIDER_REACH ... status=unreachable`, 2985534); before then external calls
+were never made and the always-up Aleph models carried the cost split
+(`providers=1`, five distinct models). The three optional Rust/Node
 sidecars could not be staged/built behind Squid (2985965); the stdlib
 ctypes XTEST/CDP/AT-SPI fallback was re-tested as authoritative. Live Amazon is
 sometimes Squid-503 for curl while Chrome's DOM readback succeeds; both are
@@ -64,8 +78,8 @@ orchestration remain v1 deferrals.
 ## Quickstart
 
 ```bash
-cd /project/aip-rahimk/agent-desktop-ood
-mkdir -p $SCRATCH/agent-desktop/{logs,runs,cache,images}
+cd /project/aip-rahimk/slurm-deskmcp
+mkdir -p $SCRATCH/slurm-deskmcp/{logs,runs,cache,images}
 sbatch --wait jobs/phase0.sbatch       # verification only, ~15 min, CPU-only
 sbatch --wait jobs/clone_refs.sbatch   # shallow HTTPS clones into third_party/
 sbatch --wait jobs/allocator_probe.sbatch  # atomic claims + ownership gate
@@ -76,17 +90,17 @@ sbatch --wait jobs/provider_probe.sbatch # status-only GLM egress, no guessing
 sbatch --wait jobs/cost.sbatch         # real public-text calls, cost.json
 sbatch --wait jobs/drive_apps.sbatch   # launch & USE Chrome and CVMFS apps
 sbatch --wait jobs/run_eval.sbatch     # six self-tests + 8 fixtures
-ADESK_SCIENCE_ALPHA=1.02056 ADESK_SCIENCE_REFERENCE=0.26400074 \
+DESKMCP_SCIENCE_ALPHA=1.02056 DESKMCP_SCIENCE_REFERENCE=0.26400074 \
   sbatch --wait jobs/science.sbatch   # four physics gates at the critical point
 ```
 
 Concurrency acceptance: submit `sbatch --array=0-7 jobs/drive_apps.sbatch`
 plus `desktop`, `extra_tests` and `run_eval` jobs, then an
-`ADESK_ISOLATION_SINCE=<epoch>` `jobs/isolation_check.sbatch` with
+`DESKMCP_ISOLATION_SINCE=<epoch>` `jobs/isolation_check.sbatch` with
 `--dependency=afterany:...` (see `docs/RUNBOOK.md` §2b and §4c).
 
 All heavy work goes through Slurm. Never run Python, compile code, or `pip
-install` on the login node. All run I/O lives under `$SCRATCH/agent-desktop/`;
+install` on the login node. All run I/O lives under `$SCRATCH/slurm-deskmcp/`;
 `$SLURM_TMPDIR` holds the claims, display, Chrome profile and in-progress
 frames; only small cleaned results are promoted into this project directory.
 

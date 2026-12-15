@@ -24,7 +24,7 @@ containers.
 
 Plan: v1 needs no image build. If Phase 0 shows missing `xdotool`/`wmctrl`/
 AT-SPI libs or Chrome CDP deps, pull a suitable image into
-`$SCRATCH/agent-desktop/images/` (pin digest, record URL+digest+license in
+`$SCRATCH/slurm-deskmcp/images/` (pin digest, record URL+digest+license in
 `container/PULLS.md`), or stage checksum-verified binaries into
 `$SLURM_TMPDIR`. If no upstream image fits, write a `.def` here but build it on
 the P0 Linux build/services VM from

@@ -1,4 +1,4 @@
-# CLAUDE.md — agent-desktop-ood
+# CLAUDE.md — slurm-deskmcp
 
 Project-local rules for agent sessions working in this directory. Organization
 cluster policy (`/etc/claude-code/CLAUDE.md`) and the Alliance skills
@@ -7,9 +7,12 @@ cluster policy (`/etc/claude-code/CLAUDE.md`) and the Alliance skills
 ## Repo / git notes
 
 - This checkout is the **slurm-deskmcp** repo:
-  `git@slurm-deskmcp:ualberta-rcg/slurm-deskmcp.git` (GitHub). The local
-  directory name (`agent-desktop-ood`) is legacy; do not rename it — job
-  scripts hardcode `/project/aip-rahimk/agent-desktop-ood`.
+  `git@slurm-deskmcp:ualberta-rcg/slurm-deskmcp.git` (GitHub). On 2026-12-14
+  the checkout moved to `/project/aip-rahimk/slurm-deskmcp` with a
+  `DESKMCP_` / `deskmcp-` prefix rename. A compatibility symlink remains at
+  `/project/aip-rahimk/agent-desktop-ood` for the harness cwd and the
+  `~/projects/aip-rahimk/...` alias; it is a checkout-only bridge, not a
+  scratch bridge. No symlink exists at the old scratch root.
 - The `slurm-deskmcp` SSH host alias in `~/.ssh/config` routes to
   `github.com` with the per-repo key `~/.ssh/id_ed25519_slurm_deskmcp`
   (`IdentitiesOnly yes`). One key per repo; never reuse or overwrite another
@@ -17,7 +20,18 @@ cluster policy (`/etc/claude-code/CLAUDE.md`) and the Alliance skills
   public half is the only shareable part.
 - `.gitignore` must keep excluding credentials, `.claude/`, `third_party/*/`
   clones, `runs/*` and media. Run artifacts live on `$SCRATCH`; only small
-  cleaned docs/code get committed. Push only when the user asks.
+  cleaned docs/code get committed. **Commit by default after each verified
+  change/run and push to the single default branch `main` as part of that
+  default** — no topic branches or PRs. Audit for PII/credentials before
+  staging; `docs/CHANGELOG.md` is the durable ledger.
+- `~/.claude/settings.json.zai.max` holds the Z.ai/GLM key and is never opened
+  by an agent session. `jobs/zai_child.py` reads it IN-JOB and passes
+  `ANTHROPIC_AUTH_TOKEN` only as a child-process env var through
+  `deskmcp_with_external_keys()` in `jobs/env.sh`; no key on argv / `--export`,
+  no `set -x`, no env/header dumps, no key-shaped strings in artifacts.
+  Sentinel redaction self-test is mandatory. DRAC/Alliance consultation on
+  external-model data residency remains outstanding; the Claude frontier flag
+  in `config/external_providers.yml` stays off.
 
 ## Cluster rules (non-negotiable)
 
@@ -33,7 +47,7 @@ cluster policy (`/etc/claude-code/CLAUDE.md`) and the Alliance skills
   `--gres=gpu:l40s:<2|3|4>:1`, the installed `alliance-slurm` skill says
   dot notation `gpu:l40s.4:1`, and `autonomous-researcher-v1` used `l40s.2:1`.
   Settled by a Phase 0.5 probe; do not guess it.
-- All job I/O to `$SCRATCH/agent-desktop/`; use `$SLURM_TMPDIR` for
+- All job I/O to `$SCRATCH/slurm-deskmcp/`; use `$SLURM_TMPDIR` for
   I/O-intensive scratch; only cleaned small results in `/project`.
   Override `HF_HOME` and `XDG_CACHE_HOME` to `$SCRATCH`.
 - Compute nodes have only a whitelisted Squid proxy. Use HTTPS git URLs; stage
@@ -61,5 +75,12 @@ cluster policy (`/etc/claude-code/CLAUDE.md`) and the Alliance skills
   every failed run's log is kept, `job id -> outcome -> what changed` changelog,
   "a green exit code is not a result", three independent validation bars for
   science tasks.
+- **Default workflow:** commits are the norm, not an exception. Append one
+  `docs/CHANGELOG.md` row (`job id -> outcome -> what changed`) before each
+  commit — one per job/run AND one per committed code/docs change with a `—`
+  job id — then commit the cleaned docs/code and push `main`. Before staging,
+  run the scoped PII/credential audit (no credential files opened, no
+  whole-filesystem scan); keep failed logs, keep `.gitignore` hygiene, and end
+  commit messages with `Co-Authored-By: Claude Code <noreply@anthropic.com>`.
 - Add gathered (non-cloned) references to `REFERENCES.md` and `references/`;
   pin actual clones by commit in `third_party/CLONES.md`.

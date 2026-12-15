@@ -163,7 +163,7 @@ def write_bundle(run_root, summary):
 def run(task, mcp_url, run_root, dry_run=False):
     started = time.monotonic()
     client = MCPClient(mcp_url, run_root=run_root,
-                       token_file=os.environ.get("ADESK_MCP_TOKEN_FILE", ""))
+                       token_file=os.environ.get("DESKMCP_MCP_TOKEN_FILE", ""))
     if dry_run:
         reply = client.initialize()
         tools = client.tools_list()
@@ -277,13 +277,13 @@ def run(task, mcp_url, run_root, dry_run=False):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--task", default=os.environ.get("ADESK_TASK", ""))
+    ap.add_argument("--task", default=os.environ.get("DESKMCP_TASK", ""))
     ap.add_argument("--mcp-url", default="http://127.0.0.1:49999/mcp")
     ap.add_argument("--run-root", default=os.environ.get("RUN_ROOT", "."))
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
     if not args.dry_run and not args.task:
-        ap.error("--task (or ADESK_TASK) is required unless --dry-run")
+        ap.error("--task (or DESKMCP_TASK) is required unless --dry-run")
     return run(args.task, args.mcp_url, args.run_root, args.dry_run)
 
 

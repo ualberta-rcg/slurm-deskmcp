@@ -36,7 +36,7 @@ def health(port, token, timeout=3):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--allocation", default=os.environ.get("ADESK_ALLOCATION", ""))
+    ap.add_argument("--allocation", default=os.environ.get("DESKMCP_ALLOCATION", ""))
     ap.add_argument("--health", action="store_true")
     args = ap.parse_args()
     path = Path(args.allocation) if args.allocation else \
@@ -47,7 +47,7 @@ def main():
     except (OSError, ValueError) as exc:
         print(f"OWNERSHIP_GATE=FAIL reason=allocation_unreadable {type(exc).__name__}")
         return 1
-    token = os.environ.get("ADESK_CLAIM_TOKEN", "")
+    token = os.environ.get("DESKMCP_CLAIM_TOKEN", "")
     if not token or token != doc.get("claim_token"):
         problems.append("claim_token")
     if doc.get("job_id") != os.environ.get("SLURM_JOB_ID", ""):
@@ -74,14 +74,14 @@ def main():
     lock = Path(f"/tmp/.X{disp}-lock")
     try:
         lock_pid = int(lock.read_text().split()[0])
-        want = int(os.environ.get("ADESK_DISPLAY_PID", "0") or 0)
+        want = int(os.environ.get("DESKMCP_DISPLAY_PID", "0") or 0)
         if not pid_alive(lock_pid) or (want and lock_pid != want):
             problems.append("x_lock_pid")
     except (OSError, ValueError, IndexError):
         problems.append("x_lock_missing")
 
     if args.health:
-        for name in ("ADESK_FIXTURE_PORT", "MCP_PORT"):
+        for name in ("DESKMCP_FIXTURE_PORT", "MCP_PORT"):
             port = os.environ.get(name, "")
             if port and not health(port, token):
                 problems.append("health:" + name)

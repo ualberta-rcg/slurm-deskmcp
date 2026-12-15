@@ -1,14 +1,14 @@
 #!/bin/bash
 # Fast compute-node Squid allowlist probe: HTTP status codes and sizes ONLY.
-#SBATCH --job-name=adesk-hosts
+#SBATCH --job-name=deskmcp-hosts
 #SBATCH --account=aip-rahimk
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=2
 #SBATCH --mem=2G
 #SBATCH --time=00:15:00
-#SBATCH --output=/scratch/rahimk/agent-desktop/logs/%x_%j.out
-#SBATCH --error=/scratch/rahimk/agent-desktop/logs/%x_%j.err
+#SBATCH --output=/scratch/rahimk/slurm-deskmcp/logs/%x_%j.out
+#SBATCH --error=/scratch/rahimk/slurm-deskmcp/logs/%x_%j.err
 # NO --partition (Lua auto-routing).
 
 set +x

@@ -2,15 +2,15 @@
 # Tiny GPU probe: pass --gres on the sbatch command line (no directive here).
 # Used twice: `sbatch --test-only --gres=<candidate> ...` for syntax validation,
 # and one real `sbatch --wait` run to confirm GPU allocation on a shard node.
-#SBATCH --job-name=adesk-gres
+#SBATCH --job-name=deskmcp-gres
 #SBATCH --account=aip-rahimk
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=1
 #SBATCH --mem=1G
 #SBATCH --time=00:05:00
-#SBATCH --output=/scratch/rahimk/agent-desktop/logs/%x_%j.out
-#SBATCH --error=/scratch/rahimk/agent-desktop/logs/%x_%j.err
+#SBATCH --output=/scratch/rahimk/slurm-deskmcp/logs/%x_%j.out
+#SBATCH --error=/scratch/rahimk/slurm-deskmcp/logs/%x_%j.err
 # NO --partition (Lua auto-routing).
 
 set +x

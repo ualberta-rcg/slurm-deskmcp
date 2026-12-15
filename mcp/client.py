@@ -97,7 +97,7 @@ class MCPClient:
 
     def initialize(self):
         reply = self._post("initialize", {"protocolVersion": PROTOCOL_VERSION,
-            "capabilities": {}, "clientInfo": {"name": "adesk-agent", "version": "0.1.0"}})
+            "capabilities": {}, "clientInfo": {"name": "deskmcp-agent", "version": "0.1.0"}})
         self._post("notifications/initialized", expect_reply=False)
         return reply
 
@@ -162,7 +162,7 @@ def self_test():
             {"type": "text", "text": '{"ok": true}'}], "isError": False}}) == '{"ok": true}'
         assert result_text({"error": {"code": -32601}}) == '{"code": -32601}'
         written = (Path(tmp) / "events.jsonl").read_text()
-        for secret in ("ADESK_FAKE_TOKEN", "deadbeefdeadbeef", "sk-abcdefghijklmnop1234",
+        for secret in ("DESKMCP_FAKE_TOKEN", "deadbeefdeadbeef", "sk-abcdefghijklmnop1234",
                        "TYK_KEY=should-not-appear", "should-not-appear"):
             assert secret not in written, f"{secret} reached events.jsonl"
     print("SELF_TEST=PASS (redaction, attribution, hashed observation)")
@@ -174,7 +174,7 @@ def main():
     ap.add_argument("--url", default="http://127.0.0.1:49999/mcp")
     ap.add_argument("--run-root", default=os.environ.get("RUN_ROOT", "."))
     ap.add_argument("--self-test", action="store_true")
-    ap.add_argument("--token-file", default=os.environ.get("ADESK_MCP_TOKEN_FILE", ""))
+    ap.add_argument("--token-file", default=os.environ.get("DESKMCP_MCP_TOKEN_FILE", ""))
     ap.add_argument("--call", default="")
     ap.add_argument("--args", default="{}")
     args = ap.parse_args()

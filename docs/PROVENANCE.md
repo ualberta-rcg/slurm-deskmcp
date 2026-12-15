@@ -8,7 +8,7 @@ Agents SDK's automatic MCP tracing.
 
 ## Bundle layout
 
-`$SCRATCH/agent-desktop/runs/<jobid>[_<array_task_id>]/`:
+`$SCRATCH/slurm-deskmcp/runs/<jobid>[_<array_task_id>]/`:
 
 | File | Content |
 |---|---|
@@ -42,7 +42,7 @@ provider. Fallback: periodic `import -window root` screenshots.
 `shell_xtrace: false`, window-title denylist, no `Authorization`/env dumps, no
 `curl -v`, and `frames_to_external_provider: false`. `mcp/server.py` and
 `mcp/client.py` both `scrub()` credential-shaped keys and key-shaped values
-before dispatch, logging, or returning. The `ADESK_FAKE_TOKEN_...` sentinel in
+before dispatch, logging, or returning. The `DESKMCP_FAKE_TOKEN_...` sentinel in
 `jobs/phase0.sbatch` and `mcp/client.py --self-test` asserts no key-shaped
 string reaches stdout/probe/events. `agent/provenance.py` performs the final
 text-artifact scan and emits `redaction_audit.json`.
@@ -51,6 +51,8 @@ text-artifact scan and emits `redaction_audit.json`.
 
 `$SCRATCH` is temporary and rotated out without warning — never keep the only
 copy of important data there. Promote only small cleaned results (summaries,
-checker results, changelog rows) into `/project/aip-rahimk/agent-desktop-ood`.
+checker results, changelog rows) into `/project/aip-rahimk/slurm-deskmcp`, then
+commit them and push `main` — committing is the default workflow, with a
+changelog row before each commit and a scoped PII/credential audit first.
 Aggregate many small files into a tar before copying. A 4-way array aggregation
 is an append-only manifest join, not a shared desktop or a shared state file.

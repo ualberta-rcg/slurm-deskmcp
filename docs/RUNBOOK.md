@@ -7,8 +7,8 @@ compile code, `pip install`, or clone on the login node.
 ## 0. Prerequisites (lightweight, login node)
 
 ```bash
-cd /project/aip-rahimk/agent-desktop-ood
-mkdir -p $SCRATCH/agent-desktop/{logs,runs,cache,images}
+cd /project/aip-rahimk/slurm-deskmcp
+mkdir -p $SCRATCH/slurm-deskmcp/{logs,runs,cache,images}
 sinfo -h -o "%G" --Node | sort -u          # GPU names, never guess
 module spider apptainer                     # module versions, never guess
 ```
@@ -22,7 +22,7 @@ project space; every job sets `--account`, `--time`, `--mem`,
 ```bash
 sbatch --wait jobs/phase0.sbatch           # 2 cores / 4G / 15 min
 sbatch --wait jobs/phase05.sbatch          # Xvfb+XFCE+Chrome/CDP+x11grab smoke
-cat $SCRATCH/agent-desktop/logs/adesk-p05_<jobid>.out
+cat $SCRATCH/slurm-deskmcp/logs/deskmcp-p05_<jobid>.out
 ```
 
 Phase 0.5 gates: `xdpyinfo=yes`, `cdp_version` non-empty, `fixture_http=200`,
@@ -55,7 +55,7 @@ check `scontrol show job` for the GRES detail.
 
 ```bash
 sbatch --wait jobs/clone_refs.sbatch       # HTTPS-only, shallow
-cat $SCRATCH/agent-desktop/logs/adesk-clones_<jobid>.out
+cat $SCRATCH/slurm-deskmcp/logs/deskmcp-clones_<jobid>.out
 ```
 
 Paste the `OK <name> <repo> <HEAD>` lines into `third_party/CLONES.md`. The
@@ -67,11 +67,11 @@ confirmed. Keep `REFERENCES.md` as the gather catalog in that case.
 
 Every job sources `jobs/env.sh`, which runs `jobs/allocate.py` **inside** the
 job. Displays (100–999) and 14 loopback ports are claimed with `O_CREAT|O_EXCL`
-files in node-local `/tmp/adesk_claims`; each port comes from `bind(127.0.0.1, 0)`
+files in node-local `/tmp/deskmcp_claims`; each port comes from `bind(127.0.0.1, 0)`
 and its socket stays held until `allocation.json` (0600) and `allocation.env`
 are written. The env file supplies `DISP`, `CDP_PORT`, `MCP_PORT`,
-`ADESK_FIXTURE_PORT`, `VNC_PORT`, `WEB_PORT`, `ADESK_SIDECAR_PORT`,
-`ADESK_EVAL_PORTS`, `ADESK_ALLOC_ID`, and per-allocation
+`DESKMCP_FIXTURE_PORT`, `VNC_PORT`, `WEB_PORT`, `DESKMCP_SIDECAR_PORT`,
+`DESKMCP_EVAL_PORTS`, `DESKMCP_ALLOC_ID`, and per-allocation
 `TMP`/`XDG_CACHE_HOME`/`HF_HOME` (job/array id + allocator PID, so two
 allocations inside one job cannot share caches). Nothing is derived from the job
 id modulo. Stale claims are reclaimed only when the PID is
@@ -87,7 +87,7 @@ sbatch --wait jobs/allocator_probe.sbatch        # ALLOC_RESULT, ALLOC_CONCURREN
                                                  # OWNERSHIP_GATE=PASS, FOREIGN_GATE=FAIL
 sbatch --array=0-15 jobs/isolation.sbatch        # overlapping allocated desktops
 sbatch --wait jobs/desktop.sbatch                 # plus 3 more independent desktop jobs
-ADESK_ISOLATION_JOBS="<job ids>" sbatch --wait jobs/isolation_check.sbatch
+DESKMCP_ISOLATION_JOBS="<job ids>" sbatch --wait jobs/isolation_check.sbatch
 ```
 
 `ISOLATION_RESULT ok=N/N conflicts=0` from `evals/isolation_check.py` joins the
@@ -101,7 +101,7 @@ Scope an array acceptance with the epoch captured before submission instead:
 ```bash
 since=$(date -u +%s)
 # ...submit the array and the other jobs...
-ADESK_ISOLATION_SINCE=$since sbatch --wait \
+DESKMCP_ISOLATION_SINCE=$since sbatch --wait \
   --dependency=afterany:<array_id>:<job_id>:... jobs/isolation_check.sbatch
 ```
 
@@ -132,25 +132,59 @@ fallback. See `docs/INTER_AGENT.md` for attaching another AI and
 
 ```bash
 sbatch --wait jobs/provider_probe.sbatch   # syntax + self-tests + status-only GLM egress
+sbatch --wait jobs/external_probe.sbatch   # one real GLM /v1/messages call + toolset/headers
 sbatch --wait jobs/router_probe.sbatch     # >=3 roles, >=3 routes, redacted provider view
 sbatch --wait jobs/cost.sbatch             # real public-text calls per role, cost.json
 ```
 
+**2026-12-14 cutover:** the checkout is `/project/aip-rahimk/slurm-deskmcp`
+(a symlink remains at the old checkout path for the harness cwd), env prefix is
+`DESKMCP_`, job names are `deskmcp-*`, and all job I/O goes to
+`$SCRATCH/slurm-deskmcp`. Pre-cutover artifacts (85 run dirs, 176 logs) stay at
+`/scratch/rahimk/agent-desktop/` with `adesk-*` names; historical log paths in
+`docs/CHANGELOG.md` and `docs/ENVIRONMENT.md` are kept verbatim. There is **no
+symlink bridge** at the old scratch root. The fake sentinel literal
+`ADESK_FAKE_TOKEN_7f3c91e0b4a` is frozen for redaction-test comparability.
+
 `config/providers.json` holds `aleph` (on-cluster `/v1`), `zai` / GLM
 (`/v1/messages` or `/v1/chat/completions`, probe-decided) and a disabled
 `openai_compat` template. `api_key_env` / `base_url_env` are **names**, never
-values. Runtime overrides: `ADESK_PROVIDERS`, `ADESK_PROVIDER_<ID>_BASE_URL`,
-`..._CHAT_PATH`, `..._KEY_ENV`, `ADESK_ROLE_<ROLE>_MODEL`,
-`ADESK_COST_SPLIT='aleph:3,zai:1'`, `ADESK_EXTERNAL_CALLS=0|1`,
-`ADESK_ALWAYS_UP_ONLY=1`. No key on an `sbatch` line or `--export`; the job
-sources `~/.aleph_tyk.env` in a subshell that `exec`s the child only.
+values. Runtime overrides: `DESKMCP_PROVIDERS`, `DESKMCP_PROVIDER_<ID>_BASE_URL`,
+`..._CHAT_PATH`, `..._KEY_ENV`, `DESKMCP_ROLE_<ROLE>_MODEL`,
+`DESKMCP_COST_SPLIT='aleph:3,zai:1'`, `DESKMCP_EXTERNAL_CALLS=0|1`,
+`DESKMCP_ALWAYS_UP_ONLY=1`, `DESKMCP_PROVIDER_ZAI_MODEL`,
+`DESKMCP_PROVIDER_ZAI_BETA` and `DESKMCP_ZAI_BETA` (public beta token for the
+external probe). No key on an `sbatch` line or `--export`;
+`deskmcp_with_external_keys()` in `jobs/env.sh` sources `~/.aleph_tyk.env` for
+`TYK_KEY` and `exec`s `jobs/zai_child.py`, which reads
+`~/.claude/settings.json.zai.max` IN-JOB and passes `ANTHROPIC_AUTH_TOKEN` only
+as a child-process env var. The settings file is never opened by an agent
+session; `config/permissions.yml deny.paths` includes it.
 
-`jobs/provider_probe.py` reads `settings.json.zai` IN-JOB, keeps only the base
-URL host/path, model NAMES and env key NAMES, and proves the token value cannot
-reach any artifact (sentinel self-test). `PROVIDER_REACH` reports status codes
-for both API shapes; if they are indistinguishable the shape stays `unknown`
-and the external route stays gated — **no guessing**. `provider_reach.json` is
-the only thing that can flip `egress_verified`, and only for the matching host.
+`jobs/provider_probe.py` reads `settings.json.zai.max` IN-JOB, keeps only the
+base URL host/path, model NAMES and env key NAMES, and proves the token value
+cannot reach any artifact (sentinel self-test). It writes host-only
+`provider_host.env` (`DESKMCP_PROVIDER_ZAI_BASE_URL` plus
+`DESKMCP_PROVIDER_ZAI_MODEL` from safe facts, `MODEL_FACT_GATE=PASS`) — never
+the full `ANTHROPIC_BASE_URL`, whose `/api/anthropic` path is already in the
+probe-decided `chat_path` and would be duplicated by the adapter.
+`PROVIDER_REACH` reports status codes for both API shapes; if they are
+indistinguishable the shape stays `unknown` and the external route stays gated
+— **no guessing**. `provider_reach.json` is the only thing that can flip
+`egress_verified`, and only for the matching host. Every GLM-using job runs
+this probe in its OWN `$RUN_ROOT` first, then sources `provider_host.env`.
+
+`jobs/external_probe.sbatch` is the dedicated GLM acceptance: status-only
+reach/shape, `EGRESS_GATE`, then one real `/v1/messages` call through
+`agent/loop.py:chat()` with static public tool specs (`TOOLSET_FORWARD`,
+`tools_sent=yes`), safe captured header facts (`HEADER_FORWARD` checks
+`anthropic-version` and opt-in `anthropic-beta`), and its own measured
+`cost.json`. `EXTERNAL_RESULT ok=yes` requires a real `provider=zai` call with
+tokens > 0 and no key-shaped strings. `jobs/cost.sbatch` uses
+`--require-external` on `cost_probe.py` to demand `providers>=2` and
+`external_calls>=1` (`EXTERNAL_MODEL_GATE=PASS` fails closed on a missing model
+so an Aleph-only run cannot look green). `jobs/drive_apps.sbatch` keeps
+`DESKMCP_EXTERNAL_CALLS=0`, so screen-derived content never leaves the cluster.
 
 `jobs/cost_probe.py` makes one real, public-text call per role through the
 shared `router/adapters`, recording `provider/model/role/endpoint/tokens/
@@ -169,7 +203,7 @@ split, not a claim of multi-provider egress.
 
 ```bash
 sbatch --wait jobs/desktop.sbatch                  # key-free contract smoke
-ADESK_RUN_AGENT=1 sbatch --wait jobs/desktop.sbatch   # needs TYK_KEY in-job
+DESKMCP_RUN_AGENT=1 sbatch --wait jobs/desktop.sbatch   # needs TYK_KEY in-job
 ```
 
 `jobs/desktop.sbatch` -> `jobs/launch-desktop.sh`:
@@ -205,7 +239,7 @@ could not see `TOOL_DENIED`. Fixed with `result_text()` (also used by
 ```bash
 sbatch --wait jobs/run_eval.sbatch
 sbatch --array=0-3 jobs/swarm_lite.sbatch
-cat $SCRATCH/agent-desktop/runs/<jobid>/evals/summary.json
+cat $SCRATCH/slurm-deskmcp/runs/<jobid>/evals/summary.json
 ```
 
 `run_eval.sbatch` bundles six stdlib self-tests (`checkers`, `router`, `retry`,
@@ -216,7 +250,7 @@ fixtures in one short job. Verified 2981455 and 2981681: all self-tests PASS,
 SWARM-LITE verified in job 2981913: four COMPLETED array tasks, distinct
 displays (`:112`, `:121`, `:130`, `:107`), CDP ports, `$TMP` and `$RUN_ROOT`
 suffixes, each `SMOKE_RESULT ok=10/10` and `redaction=CLEAN`, no cross-task
-writes. Check the four `adesk-swarm_<jobid>_<taskid>.out` logs and the four
+writes. Check the four `deskmcp-swarm_<jobid>_<taskid>.out` logs and the four
 `manifest.json` files.
 
 The zero-change RFB prototype is `sbatch jobs/vnc_proto.sbatch`: it stages the
@@ -241,8 +275,8 @@ established neutral critical point `c = 0.26400174-0.00000000i` at α=1.02056
 instead. So the accepted science run is:
 
 ```bash
-ADESK_SCIENCE_ALPHA=1.02056 ADESK_SCIENCE_REFERENCE=0.26400074 sbatch jobs/science.sbatch
-# ADESK_SCIENCE_PROBE=1 sbatch jobs/science.sbatch   # repeat the alpha sweep
+DESKMCP_SCIENCE_ALPHA=1.02056 DESKMCP_SCIENCE_REFERENCE=0.26400074 sbatch jobs/science.sbatch
+# DESKMCP_SCIENCE_PROBE=1 sbatch jobs/science.sbatch   # repeat the alpha sweep
 ```
 
 Job 2982519 printed `SCIENCE_GATES` with 4/4 PASS. The multi-model acceptance
@@ -257,7 +291,7 @@ v1's `jobid*8 + array_task_id` derivation is gone.
 ```bash
 sbatch --wait jobs/host_probe.sbatch     # 2 cores/2G/15 min, status codes only
 sbatch --wait jobs/extra_tests.sbatch    # full desktop + 14 hard gates
-cat $SCRATCH/agent-desktop/logs/adesk-extra_<jobid>.out
+cat $SCRATCH/slurm-deskmcp/logs/deskmcp-extra_<jobid>.out
 ```
 
 `jobs/host_probe.sbatch` prints `HOST_PROBE url=... status=... bytes=...` for
@@ -267,7 +301,7 @@ page content is untrusted data. Phase 0 established that the compute nodes have
 only a whitelisted Squid proxy, so a `000`/`403` for Amazon is a real finding,
 not a broken harness.
 
-`jobs/extra_tests.sbatch` sets `ADESK_EXTRA_TESTS=1` and reuses
+`jobs/extra_tests.sbatch` sets `DESKMCP_EXTRA_TESTS=1` and reuses
 `jobs/launch-desktop.sh`; the smoke/agent step is replaced by
 `mcp/extra_tests.py` (plus an in-job `ast.parse` syntax gate). The suite checks
 X/EWMH/CDP, the MCP protocol and v1's 18 tools as a subset of the v2 list, shell denial and unknown
@@ -314,7 +348,7 @@ sbatch --wait jobs/isolation_check.sbatch
 `jobs/drive_apps.sbatch` (8 cores/32G/1 h 30) loads spider-verified
 `StdEnv/2026 python/3.14.7 scipy-stack/2026b gnuplot/6.0.3 ffmpeg/9.0.2`,
 starts the full allocated Xvfb/XFCE/Chrome/fixture/MCP/Unix-socket stack with
-`ADESK_CAPABILITIES=core,xtest,cdp,images,a11y,apps` and `ADESK_SOM=1`, then
+`DESKMCP_CAPABILITIES=core,xtest,cdp,images,a11y,apps` and `DESKMCP_SOM=1`, then
 runs `mcp/extra_tests.py` (legacy gates + `KEYRING_FIX`), `mcp/apps_test.py`,
 `mcp/peer_client.py`, `jobs/cost_probe.py` and
 `evals/apps_checkers.py --finalize`.
@@ -346,7 +380,7 @@ extraction; `BROWSE_RESULT`/`AMAZON_ITEMS`), `router_redacted`,
 `FRAMES=<n>` with n > 0 (ffprobe over the x11grab recording), `PEER_RESULT`
 stdio + Unix, `COST_RESULT` and `APPS_RESULT ok=N/N`. The OSWorld-style
 observation ablation is recorded in `$RUN_ROOT/apps/ablation.json` as a result,
-never as a gate to loosen. `ADESK_EXTERNAL_CALLS=0` in this drive: screen-derived
+never as a gate to loosen. `DESKMCP_EXTERNAL_CALLS=0` in this drive: screen-derived
 content stays on-cluster.
 
 The post-provenance `ARTIFACT_GATE=PASS files=5` asserts non-empty `tools.json`,
@@ -370,7 +404,7 @@ manifests=11 REDACTION_SELF_TEST=CLEAN`, `problems={}`, all eight array tasks
 ```bash
 sacct -j <jobid> --format=JobID,State,Elapsed,AllocCPUS,ReqMem,MaxRSS
 seff <jobid>
-ls -l $SCRATCH/agent-desktop/runs/<jobid>/
+ls -l $SCRATCH/slurm-deskmcp/runs/<jobid>/
 ```
 
 Look for `events.jsonl`, `tools.json`, `catalog.json`, `session.mp4` (or
@@ -379,8 +413,11 @@ Look for `events.jsonl`, `tools.json`, `catalog.json`, `session.mp4` (or
 project; heavy frames stay on `$SCRATCH` (which is rotated out without warning).
 
 Keep every failed run's log. Append one row to `docs/CHANGELOG.md`: job id ->
-outcome -> what changed. Do not commit `.env`, tokens, keys, SIFs, recordings,
-or run directories (see `.gitignore`).
+outcome -> what changed (also one row per committed code/docs change with a `—`
+job id), then **commit the cleaned changelog/docs and push `main`** — committing
+is the default workflow, with a scoped PII/credential audit before staging. Do
+not commit `.env`, tokens, keys, SIFs, recordings, or run directories (see
+`.gitignore`).
 
 ## Failure map
 
@@ -398,4 +435,9 @@ or run directories (see `.gitignore`).
 | `XTYPED_FILE=FAIL` with `new_windows=1` | xterm's WM_NAME is `user@host: cwd`, not "xterm"; the app drive matches the new window by EWMH geometry and excludes Chrome, then uses `desktop.activate` |
 | `EXTRA_RESULT ok=17/18 failed=mcp_slurm_status` in an array | Slurm reports array tasks as `<array_job>_<task>` even when `sacct -j` gets the per-task `SLURM_JOB_ID`; the suite checks that identity plus `returncode == 0` |
 | `ISOLATION_PROBLEM ... manifest_hash:chrome.log` (or `xfce.log`, `app_logs/*.log`) | services were killed after provenance hashed them; stop the job's own clients/Xvfb before `agent/provenance.py` (`jobs/launch-desktop.sh` does this in its EXIT trap) |
-| `ISOLATION_RESULT` covers fewer runs than expected | `ADESK_ISOLATION_JOBS` only matches exact `SLURM_JOB_ID`s; array tasks get distinct ids, so use `ADESK_ISOLATION_SINCE` |
+| `ISOLATION_RESULT` covers fewer runs than expected | `DESKMCP_ISOLATION_JOBS` only matches exact `SLURM_JOB_ID`s; array tasks get distinct ids, so use `DESKMCP_ISOLATION_SINCE` |
+| `ISOLATION_PROBLEM ... unreleased_claims=1` but the job printed `ALLOC_RELEASE removed=15 kept=0` | node-local claim names are reusable; the aggregator's own live claims can reuse a released path. `evals/isolation_check.py:own_claim()` now compares the file's `claim_token` instead of just checking existence (fix verified in 3036755) |
+| `PROVIDER_REACH ... shape=unknown` / `EGRESS_GATE usable=False` | Z.ai blocked or both API shapes answered identical codes; the probe fails closed by design. Record the honest negative, skip GLM stages, do not guess the shape |
+| `EXTERNAL_RESULT ok=no` with `problems=...` | reason codes: `zai_model_missing` (check `provider_host.env` / `MODEL_FACT_GATE`), `toolset_unsupported`/`beta_rejected` (gateway rejected tools or `anthropic-beta`), `call_failed`, `fallback_only`, `no_external_cost_row`. No gate loosening; keep the failed log |
+| `ZAI_CHILD=FAIL reason=...` | exception TYPE only, never a token value. Check that `~/.claude/settings.json.zai.max` is readable IN-JOB and has `ANTHROPIC_AUTH_TOKEN` + a model fact; `config/redaction.yml never_print` still applies |
+| Duplicate `/api/anthropic` in the GLM URL | `provider_host.env` must export only the HOST as `DESKMCP_PROVIDER_ZAI_BASE_URL`; the probe's `chat_path` already carries `/api/anthropic`. Never inject `ANTHROPIC_BASE_URL` into the child env |

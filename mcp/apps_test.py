@@ -98,7 +98,7 @@ class Suite:
         tools = self.c.tools_list()
         self.c.write_tools_snapshot(tools)
         names = {t["name"] for t in tools}
-        fixture = int(os.environ.get("ADESK_FIXTURE_PORT", "0"))
+        fixture = int(os.environ.get("DESKMCP_FIXTURE_PORT", "0"))
 
         # 1. Capability-gated surface: apps ON for this trusted drive, shell OFF.
         caps = capability_groups(self.root / "capabilities.json")
@@ -283,8 +283,8 @@ class Suite:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--url", default=os.environ.get("ADESK_MCP_URL", ""))
-    ap.add_argument("--token-file", default=os.environ.get("ADESK_MCP_TOKEN_FILE", ""))
+    ap.add_argument("--url", default=os.environ.get("DESKMCP_MCP_URL", ""))
+    ap.add_argument("--token-file", default=os.environ.get("DESKMCP_MCP_TOKEN_FILE", ""))
     ap.add_argument("--run-root", default=os.environ.get("RUN_ROOT", "."))
     args = ap.parse_args()
     if not args.url:

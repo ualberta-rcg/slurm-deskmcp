@@ -4,7 +4,7 @@ v1 needs **no image build**. CVMFS modules supply the runtimes; if Phase 0 shows
 missing `xdotool`/`wmctrl`/AT-SPI libs or Chrome CDP deps, prefer:
 
 1. checksum-verified release binaries staged into `$SLURM_TMPDIR`; or
-2. `apptainer pull docker://<image>` into `$SCRATCH/agent-desktop/images/`
+2. `apptainer pull docker://<image>` into `$SCRATCH/slurm-deskmcp/images/`
    (rootless, pin by digest, record in `PULLS.md`); or
 3. stage wheels/tarballs over HTTPS through the whitelisted Squid proxy.
 

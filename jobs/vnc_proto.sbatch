@@ -2,29 +2,29 @@
 # Step 5 zero-change prototype: Xvnc + pinned mcp-vnc stdio + tiny MCP client.
 # Proves an RFB tool path with no /var/www, /etc, or system-template changes.
 #   sbatch jobs/vnc_proto.sbatch
-#SBATCH --job-name=adesk-vnc-proto
+#SBATCH --job-name=deskmcp-vnc-proto
 #SBATCH --account=aip-rahimk
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=8G
 #SBATCH --time=00:30:00
-#SBATCH --output=/scratch/rahimk/agent-desktop/logs/%x_%j.out
-#SBATCH --error=/scratch/rahimk/agent-desktop/logs/%x_%j.err
+#SBATCH --output=/scratch/rahimk/slurm-deskmcp/logs/%x_%j.out
+#SBATCH --error=/scratch/rahimk/slurm-deskmcp/logs/%x_%j.err
 # NO --partition (Lua auto-routing). NO --gres (CPU-only).
 
 set +x
 umask 077
-source /project/aip-rahimk/agent-desktop-ood/jobs/env.sh
-R=/project/aip-rahimk/agent-desktop-ood
-ADESK_PIDS=()
+source /project/aip-rahimk/slurm-deskmcp/jobs/env.sh
+R=/project/aip-rahimk/slurm-deskmcp
+DESKMCP_PIDS=()
 FINALIZED=0
 cleanup(){
   [ "$FINALIZED" = 1 ] && return
   FINALIZED=1
-  for pid in "${ADESK_PIDS[@]}"; do kill "$pid" 2>/dev/null || true; done
+  for pid in "${DESKMCP_PIDS[@]}"; do kill "$pid" 2>/dev/null || true; done
   sleep 1
-  for pid in "${ADESK_PIDS[@]}"; do kill -9 "$pid" 2>/dev/null || true; done
+  for pid in "${DESKMCP_PIDS[@]}"; do kill -9 "$pid" 2>/dev/null || true; done
   python3 -I -B "$R/jobs/allocate.py" --run-root "$RUN_ROOT" --release || true
   python3 -I "$R/agent/provenance.py" --run-root "$RUN_ROOT" \
     --task "mcp-vnc RFB prototype" || echo "[adesk] provenance reported a concern"
@@ -54,22 +54,22 @@ fi
 echo "[adesk] npm=ok dist=$(test -f "$TMP/mcp-vnc/dist/index.js" && echo yes || echo no)"
 
 # Xvnc replaces Xvfb on this display; VNC_PASSWORD is exported to children only.
-export ADESK_ENABLE_VNC=1
+export DESKMCP_ENABLE_VNC=1
 # All ports are allocator-claimed; no SLOT modulo derivations.
 : "${VNC_PORT:?jobs/allocate.py must set VNC_PORT}"
-: "${ADESK_FIXTURE_PORT:?jobs/allocate.py must set ADESK_FIXTURE_PORT}"
+: "${DESKMCP_FIXTURE_PORT:?jobs/allocate.py must set DESKMCP_FIXTURE_PORT}"
 source "$R/desktop/launchers.sh"
 python3 -I -B "$R/jobs/verify_claims.py" || exit 1
-adesk_start_display || exit 1
-adesk_start_xfce || exit 1
-python3 -I "$R/evals/fixtures/server.py" --port "$ADESK_FIXTURE_PORT" \
+deskmcp_start_display || exit 1
+deskmcp_start_xfce || exit 1
+python3 -I "$R/evals/fixtures/server.py" --port "$DESKMCP_FIXTURE_PORT" \
   --run-dir "$RUN_ROOT" > "$RUN_ROOT/fixture.log" 2>&1 &
-ADESK_PIDS+=($!)
+DESKMCP_PIDS+=($!)
 for i in $(seq 1 10); do
-  curl -s -o /dev/null --max-time 2 "http://127.0.0.1:$ADESK_FIXTURE_PORT/health" && break
+  curl -s -o /dev/null --max-time 2 "http://127.0.0.1:$DESKMCP_FIXTURE_PORT/health" && break
   sleep 1
 done
-adesk_start_chrome "http://127.0.0.1:$ADESK_FIXTURE_PORT/" || exit 1
+deskmcp_start_chrome "http://127.0.0.1:$DESKMCP_FIXTURE_PORT/" || exit 1
 
 status=0
 python3 -I "$R/mcp/stdio_client.py" \

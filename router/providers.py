@@ -33,7 +33,7 @@ def _env_id(pid):
 
 
 def _load_raw(path=None):
-    p = Path(path or os.environ.get("ADESK_PROVIDERS", str(DEFAULT_CONFIG)))
+    p = Path(path or os.environ.get("DESKMCP_PROVIDERS", str(DEFAULT_CONFIG)))
     doc = json.loads(p.read_text())
     if not isinstance(doc, dict) or not isinstance(doc.get("providers"), list):
         raise ConfigError("providers.json must have a providers list")
@@ -80,28 +80,28 @@ def _apply_env(entry):
     out = dict(entry)
     pid = _env_id(out["id"])
     mapping = {
-        "base_url": f"ADESK_PROVIDER_{pid}_BASE_URL",
-        "chat_path": f"ADESK_PROVIDER_{pid}_CHAT_PATH",
-        "api_key_env": f"ADESK_PROVIDER_{pid}_KEY_ENV",
+        "base_url": f"DESKMCP_PROVIDER_{pid}_BASE_URL",
+        "chat_path": f"DESKMCP_PROVIDER_{pid}_CHAT_PATH",
+        "api_key_env": f"DESKMCP_PROVIDER_{pid}_KEY_ENV",
     }
     for field, var in mapping.items():
         if os.environ.get(var):
             out[field] = os.environ[var]
     if not ENV_NAME_RE.fullmatch(str(out["api_key_env"])):
-        raise ConfigError("ADESK_PROVIDER_<ID>_KEY_ENV must be an env NAME")
+        raise ConfigError("DESKMCP_PROVIDER_<ID>_KEY_ENV must be an env NAME")
     if not out.get("base_url") and out.get("base_url_env"):
         # Host-only value from the job's own environment (provider_probe sets it
         # after a redaction filter). Never printed by this module.
         host = os.environ.get(out["base_url_env"], "")
         if host.startswith("https://"):
             out["base_url"] = host.rstrip("/")
-    if os.environ.get("ADESK_EXTERNAL_CALLS", "") == "1":
+    if os.environ.get("DESKMCP_EXTERNAL_CALLS", "") == "1":
         out["external_calls_allowed"] = True
-    if os.environ.get("ADESK_ALWAYS_UP_ONLY") == "1":
+    if os.environ.get("DESKMCP_ALWAYS_UP_ONLY") == "1":
         out["always_up_only"] = True
     # An env flag alone cannot claim egress: the in-job probe must have written
     # a matching, status-only verdict for THIS base URL. Shape is probe-decided.
-    if os.environ.get(f"ADESK_PROVIDER_{pid}_EGRESS_VERIFIED") == "1":
+    if os.environ.get(f"DESKMCP_PROVIDER_{pid}_EGRESS_VERIFIED") == "1":
         probe = _probe_doc()
         if (probe and probe.get("status") == "reachable" and
                 probe.get("host") == str(out.get("base_url", "")).rstrip("/") and
@@ -114,7 +114,7 @@ def _apply_env(entry):
 
 
 def external_calls(doc=None):
-    if os.environ.get("ADESK_EXTERNAL_CALLS", "") == "1":
+    if os.environ.get("DESKMCP_EXTERNAL_CALLS", "") == "1":
         return True
     doc = doc or {}
     return bool((doc.get("defaults") or {}).get("external_calls", False))
@@ -130,7 +130,7 @@ def load(path=None):
         usable = bool(entry.get("enabled")) and bool(entry.get("base_url"))
         if entry.get("external"):
             usable = usable and external_calls(doc) and bool(entry.get("egress_verified"))
-        if entry.get("always_up_only") is False and os.environ.get("ADESK_ALWAYS_UP_ONLY") == "1":
+        if entry.get("always_up_only") is False and os.environ.get("DESKMCP_ALWAYS_UP_ONLY") == "1":
             usable = False
         entry["usable"] = usable
         entry["key_present"] = bool(os.environ.get(entry["api_key_env"], ""))
@@ -157,14 +157,14 @@ def redacted_view(entries):
 
 
 def role_models():
-    """ADESK_ROLE_<ROLE>_MODEL overrides (model names are not secrets)."""
-    return {r: os.environ[f"ADESK_ROLE_{r.upper()}_MODEL"]
-            for r in ROLES if os.environ.get(f"ADESK_ROLE_{r.upper()}_MODEL")}
+    """DESKMCP_ROLE_<ROLE>_MODEL overrides (model names are not secrets)."""
+    return {r: os.environ[f"DESKMCP_ROLE_{r.upper()}_MODEL"]
+            for r in ROLES if os.environ.get(f"DESKMCP_ROLE_{r.upper()}_MODEL")}
 
 
 def cost_split(defaults=None):
-    """Weights from ADESK_COST_SPLIT ('aleph:3,zai:1') or conf defaults."""
-    raw = os.environ.get("ADESK_COST_SPLIT", "")
+    """Weights from DESKMCP_COST_SPLIT ('aleph:3,zai:1') or conf defaults."""
+    raw = os.environ.get("DESKMCP_COST_SPLIT", "")
     if raw:
         out = {}
         for part in raw.split(","):
@@ -172,7 +172,7 @@ def cost_split(defaults=None):
             try:
                 out[pid.strip()] = max(0, int(weight))
             except ValueError:
-                raise ConfigError("ADESK_COST_SPLIT must be id:weight,...")
+                raise ConfigError("DESKMCP_COST_SPLIT must be id:weight,...")
         return out
     return dict((defaults or {}).get("cost_split") or {"aleph": 3, "zai": 1})
 

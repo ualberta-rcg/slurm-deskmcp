@@ -1,19 +1,19 @@
 #!/bin/bash
 # One short job for the actual clones (network/disk I/O off the login node).
 # Shallow, HTTPS-only, pinned commits recorded in third_party/CLONES.md.
-#SBATCH --job-name=adesk-clones
+#SBATCH --job-name=deskmcp-clones
 #SBATCH --account=aip-rahimk
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=2
 #SBATCH --mem=4G
 #SBATCH --time=00:30:00
-#SBATCH --output=/scratch/rahimk/agent-desktop/logs/%x_%j.out
-#SBATCH --error=/scratch/rahimk/agent-desktop/logs/%x_%j.err
+#SBATCH --output=/scratch/rahimk/slurm-deskmcp/logs/%x_%j.out
+#SBATCH --error=/scratch/rahimk/slurm-deskmcp/logs/%x_%j.err
 
 set +x
 umask 077
-DEST=/project/aip-rahimk/agent-desktop-ood/third_party
+DEST=/project/aip-rahimk/slurm-deskmcp/third_party
 mkdir -p "$DEST"
 cd "$DEST" || exit 1
 

@@ -19,12 +19,12 @@ from pathlib import Path
 SENTINEL = "ADESK_FAKE_TOKEN_7f3c91e0b4a"
 KEY_SHAPED = re.compile(r"(?i)(TYK_KEY\s*=\s*\S+|bearer\s+[A-Za-z0-9._\-]{20,}|sk-[A-Za-z0-9._\-]{20,})")
 # Non-secret field NAMES only: allocation/claim identifiers are deliberately
-# absent (ADESK_CLAIM_TOKEN is never written into a provenance artifact).
+# absent (DESKMCP_CLAIM_TOKEN is never written into a provenance artifact).
 SAFE_ENV = ("SLURM_JOB_ID", "SLURM_ARRAY_TASK_ID", "SLURM_NODELIST", "SLURM_TMPDIR",
             "SLURM_JOB_NAME", "DISPLAY", "DISP", "CDP_PORT", "MCP_PORT",
-            "ADESK_FIXTURE_PORT", "ADESK_EVAL_PORTS", "VNC_PORT", "WEB_PORT",
-            "ADESK_SIDECAR_PORT", "ADESK_ALLOCATION", "ADESK_CLAIM_DIR",
-            "ADESK_ALLOC_ID",
+            "DESKMCP_FIXTURE_PORT", "DESKMCP_EVAL_PORTS", "VNC_PORT", "WEB_PORT",
+            "DESKMCP_SIDECAR_PORT", "DESKMCP_ALLOCATION", "DESKMCP_CLAIM_DIR",
+            "DESKMCP_ALLOC_ID",
             "XDG_CACHE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_RUNTIME_DIR",
             "HF_HOME", "TMP", "RUN_ROOT", "SCRATCH", "no_proxy")
 
@@ -40,7 +40,7 @@ def capture(argv, timeout=15):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run-root", default=os.environ.get("RUN_ROOT", "."))
-    ap.add_argument("--task", default=os.environ.get("ADESK_TASK", ""))
+    ap.add_argument("--task", default=os.environ.get("DESKMCP_TASK", ""))
     args = ap.parse_args()
     root = Path(args.run_root)
     root.mkdir(parents=True, exist_ok=True)

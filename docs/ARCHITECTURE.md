@@ -3,7 +3,7 @@
 ```
         Slurm job (one cgroup, one walltime, one allocated X display)
   ┌────────────────────────────────────────────────────────────────────────┐
-  │ jobs/env.sh -> jobs/allocate.py (O_EXCL claims in /tmp/adesk_claims,    │
+  │ jobs/env.sh -> jobs/allocate.py (O_EXCL claims in /tmp/deskmcp_claims,    │
   │                OS-assigned 127.0.0.1 ports, per-run TMP/XDG/HF)        │
   │ Xvfb :$DISP -> dbus-launch -> xfce4-session -> headful Chrome/CDP       │
   │                                                                        │
@@ -28,7 +28,7 @@
   └────────────────────────────────────────────────────────────────────────┘
               │ writes                          │ small cleaned results
               v                                v
-   $SCRATCH/agent-desktop/runs/<jobid>   /project/aip-rahimk/agent-desktop-ood
+   $SCRATCH/slurm-deskmcp/runs/<jobid>   /project/aip-rahimk/slurm-deskmcp
 ```
 
 ## Decisions
@@ -63,9 +63,9 @@
    No modulo-job-id derivations remain.
 6. **Tool ladder**: script/CLI -> MCP/connectors -> CDP/DOM + AT-SPI -> on-cluster
    vision or local VLM on a shard -> raw pixels. Raw clicks are the fallback.
-   `ADESK_SOM=1` toggles Set-of-Marks per provider because SoM is model-dependent.
+   `DESKMCP_SOM=1` toggles Set-of-Marks per provider because SoM is model-dependent.
 7. **Runtime-configurable multi-model routing.** `config/providers.json` plus
-   `ADESK_PROVIDER_<ID>_*` / `ADESK_ROLE_<ROLE>_MODEL` / `ADESK_COST_SPLIT`
+   `DESKMCP_PROVIDER_<ID>_*` / `DESKMCP_ROLE_<ROLE>_MODEL` / `DESKMCP_COST_SPLIT`
    env overrides; `api_key_env` and `base_url_env` hold names, never values.
    `openai_compat` (`/v1/chat/completions`) and `anthropic_compat`
    (`/v1/messages`) stay separate adapters. Roles rotate through live routes
@@ -86,8 +86,20 @@ dbus, XFCE + explicit xfwm4) -> loopback fixture -> headful Chrome/CDP ->
 `mcp/client.py --self-test` -> `mcp/smoke.py` -> `agent/loop.py` (or
 `--dry-run`) -> EXIT trap (kill services, release claims) ->
 `agent/provenance.py`. `jobs/drive_apps.sbatch` extends this with
-`mcp/unix_server.py`, `ADESK_CAPABILITIES=core,xtest,cdp,images,a11y,apps`,
+`mcp/unix_server.py`, `DESKMCP_CAPABILITIES=core,xtest,cdp,images,a11y,apps`,
 `mcp/apps_test.py`, `mcp/peer_client.py` and `jobs/cost_probe.py`.
+
+**External GLM path (v3):** `jobs/provider_probe.sbatch`,
+`jobs/external_probe.sbatch` and `jobs/cost.sbatch` run
+`jobs/provider_probe.py` in their own `$RUN_ROOT` (status-only reach/shape plus
+host-only `provider_host.env` from `~/.claude/settings.json.zai.max` IN-JOB),
+then use `deskmcp_with_external_keys()` → `jobs/zai_child.py` to pass
+`ANTHROPIC_AUTH_TOKEN` only as a child-process env var. The dedicated external
+job makes one real `/v1/messages` call through `agent/loop.py:chat()` with
+public tool specs and safe captured header facts; `jobs/cost.sbatch`'s
+`--require-external` gate demands a measured zai `cost.json` row. The app drive
+keeps `DESKMCP_EXTERNAL_CALLS=0`: screen-derived content never leaves the
+cluster. `config/external_providers.yml` (Claude frontier) stays disabled.
 
 **Provenance ordering is a correctness property:** services must be stopped and
 their logs settled before `manifest.json` hashes them. `jobs/launch-desktop.sh`

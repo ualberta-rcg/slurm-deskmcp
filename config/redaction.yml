@@ -30,5 +30,7 @@ screen_policy:
 sentinel_self_test:
   enabled: true
   # A known fake value is injected in probe jobs; a match in stdout or
-  # events.jsonl is a failure. Never print matching lines.
+  # events.jsonl is a failure. Never print matching lines. The literal
+  # ADESK_FAKE_TOKEN_7f3c91e0b4a is FROZEN across the v3 rename (only its env
+  # var NAME became DESKMCP_FAKE_TOKEN) so old and new runs stay comparable.
   assert_no_match_in: [stdout, events.jsonl]

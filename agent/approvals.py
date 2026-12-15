@@ -95,7 +95,7 @@ def self_test():
     assert tool_allowed("desktop.click")
     assert tool_allowed("router.select")
     assert tool_allowed("image.capture")      # v2 namespace, registry-gated
-    assert tool_allowed("app.launch")         # off by default in ADESK_CAPABILITIES
+    assert tool_allowed("app.launch")         # off by default in DESKMCP_CAPABILITIES
     assert tool_allowed("alliance_docs_query")
     assert not tool_allowed("random.tool")
     assert approve("file_modification") == "ask"

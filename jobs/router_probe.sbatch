@@ -2,27 +2,27 @@
 # Capability-routed multi-model acceptance: >=3 roles, >=3 distinct routes,
 # >=3 configured provider entries and a redacted (name-only) provider view.
 #   sbatch jobs/router_probe.sbatch
-#SBATCH --job-name=adesk-router-probe
+#SBATCH --job-name=deskmcp-router-probe
 #SBATCH --account=aip-rahimk
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=2
 #SBATCH --mem=4G
 #SBATCH --time=00:20:00
-#SBATCH --output=/scratch/rahimk/agent-desktop/logs/%x_%j.out
-#SBATCH --error=/scratch/rahimk/agent-desktop/logs/%x_%j.err
+#SBATCH --output=/scratch/rahimk/slurm-deskmcp/logs/%x_%j.out
+#SBATCH --error=/scratch/rahimk/slurm-deskmcp/logs/%x_%j.err
 # NO --partition (Lua auto-routing). NO --gres (CPU-only).
 
 set +x
 umask 077
-source /project/aip-rahimk/agent-desktop-ood/jobs/env.sh
-R=$ADESK_ROOT
+source /project/aip-rahimk/slurm-deskmcp/jobs/env.sh
+R=$DESKMCP_ROOT
 status=0
 cleanup(){ python3 -I -B "$R/jobs/allocate.py" --run-root "$RUN_ROOT" --release || true; }
 trap cleanup EXIT
 SENTINEL="ADESK_FAKE_TOKEN_7f3c91e0b4a"
-export ADESK_FAKE_TOKEN="$SENTINEL"
-LOG=/scratch/rahimk/agent-desktop/logs/${SLURM_JOB_NAME}_${SLURM_JOB_ID}.out
+export DESKMCP_FAKE_TOKEN="$SENTINEL"
+LOG=/scratch/rahimk/slurm-deskmcp/logs/${SLURM_JOB_NAME}_${SLURM_JOB_ID}.out
 
 # Credential, if needed, only as a child-process env var.
 with_key() (
@@ -66,6 +66,7 @@ sys.exit(0 if ok else 1)' "$RUN_ROOT" || status=1
 
 python3 -I "$R/agent/provenance.py" --run-root "$RUN_ROOT" \
   --task "capability-routed multi-model probe" || echo "[router] provenance reported a concern"
+[ -f "$LOG" ] || { echo "REDACTION_SELF_TEST=LEAK"; status=1; }
 if grep -q "$SENTINEL" "$LOG" 2>/dev/null || \
    grep -rq "$SENTINEL" "$RUN_ROOT" 2>/dev/null; then
   echo "REDACTION_SELF_TEST=LEAK"; status=1

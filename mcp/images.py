@@ -108,9 +108,9 @@ def scale(args):
 
 def som(args):
     """Set-of-Marks badge overlay from DOM/a11y rects (per-provider flag)."""
-    if os.environ.get("ADESK_SOM", "0") != "1":
+    if os.environ.get("DESKMCP_SOM", "0") != "1":
         return {"ok": False, "error": "SOM_DISABLED",
-                "hint": "ADESK_SOM=1 for providers that benefit from SoM"}
+                "hint": "DESKMCP_SOM=1 for providers that benefit from SoM"}
     p = Path(str(args.get("path", "")))
     root = Path(os.environ.get("RUN_ROOT", ".")).resolve()
     if not p.is_file() or root not in p.resolve().parents:
@@ -142,7 +142,7 @@ def content(args):
     root = Path(os.environ.get("RUN_ROOT", ".")).resolve()
     if not p.is_file() or root not in p.resolve().parents:
         return {"ok": False, "error": "a captured PNG inside this run root is required"}
-    if os.environ.get("ADESK_EXTERNAL_CALLS", "0") == "1":
+    if os.environ.get("DESKMCP_EXTERNAL_CALLS", "0") == "1":
         return {"ok": False, "error": "EXTERNAL_SCREEN_CONTENT_FORBIDDEN",
                 "hint": "config/redaction.yml frames_to_external_provider: false"}
     raw = p.read_bytes()
@@ -164,5 +164,5 @@ def doctor():
     return {"ready": all(shutil.which(b) for b in ("import", "convert", "identify")),
             "backends": {b: bool(shutil.which(b)) for b in
                          ("import", "convert", "identify", "ffmpeg")},
-            "som_enabled": os.environ.get("ADESK_SOM", "0") == "1",
+            "som_enabled": os.environ.get("DESKMCP_SOM", "0") == "1",
             "presets": sorted(PRESETS)}

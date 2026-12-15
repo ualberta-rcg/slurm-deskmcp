@@ -12,7 +12,7 @@ entry per model (see `/scratch/rahimk/repos/aleph/gateway/app/gateway.py:1507`,
 | Grounding / perception | `capabilities.vision=true`, or card under `/v1/vision/*` | `/v1/chat/completions` with `image_url`, or vision endpoints |
 | Cheap narration / summarization | small `type=chat`, `reasoning` optional | `/v1/chat/completions` |
 | Science | `type != chat`; use card `endpoint` + `input_map` as request schema | `/v1/science/*`, `/v1/{predict,forecast,design,dock,structure,translate}` |
-| Control (v2) | tools-capable always-up Aleph by default; GLM/Z.ai when `ADESK_EXTERNAL_CALLS=1` and the host is probed reachable | `/v1/chat/completions` (Aleph) or `/v1/messages` (Anthropic-compatible); separate adapters |
+| Control (v2/v3) | tools-capable always-up Aleph by default; GLM/Z.ai (`glm-5.3` from probe safe facts) when `DESKMCP_EXTERNAL_CALLS=1` and the host is probed reachable | `/v1/chat/completions` (Aleph) or `/api/anthropic/v1/messages` (Anthropic-compatible, probe-decided); separate adapters |
 | Retrieval | card matching `/v1/embeddings`, `/v1/rerank` | those endpoints |
 | Frontier (gated) | `config/external_providers.yml`, `enabled: false` | official Anthropic SDK only |
 
@@ -34,9 +34,9 @@ Routing rules:
 - **v2 runtime config**: `config/providers.json` entries (`id`, `kind`,
   `base_url`/`base_url_env`, `chat_path`, `api_key_env` NAME only, `enabled`,
   `always_up_only`, `cost_class`, `weight`, `roles`, `egress_verified`).
-  `ADESK_PROVIDERS` picks the file; `ADESK_PROVIDER_<ID>_BASE_URL`,
-  `..._CHAT_PATH`, `..._KEY_ENV`, `ADESK_ROLE_<ROLE>_MODEL`,
-  `ADESK_COST_SPLIT`, `ADESK_EXTERNAL_CALLS`, `ADESK_ALWAYS_UP_ONLY` override
+  `DESKMCP_PROVIDERS` picks the file; `DESKMCP_PROVIDER_<ID>_BASE_URL`,
+  `..._CHAT_PATH`, `..._KEY_ENV`, `DESKMCP_ROLE_<ROLE>_MODEL`,
+  `DESKMCP_COST_SPLIT`, `DESKMCP_EXTERNAL_CALLS`, `DESKMCP_ALWAYS_UP_ONLY` override
   at runtime. `router/providers.py:redacted_view()` exposes names/presence only.
 - `router/router.py:RULES` gains `control`; `route()`/`fallback_routes()` do
   weighted cost splitting across providers, with the always-up Aleph chain as

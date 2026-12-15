@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """OpenAI-compatible `/v1/chat/completions` adapter (Aleph + generic template).
 
-Standard library only. `TYK_KEY`/`ADESK_OPENAI_COMPAT_KEY` is read as an env
+Standard library only. `TYK_KEY`/`DESKMCP_OPENAI_COMPAT_KEY` is read as an env
 value ONLY to build this request's Authorization header; never logged or
 persisted. No Anthropic SDK or /anthropic code belongs in this file.
 

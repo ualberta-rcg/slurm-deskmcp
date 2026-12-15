@@ -27,7 +27,7 @@ RULES = {
     "summarize": {"capability": "tools", "prefer": "cheap"},
     "perception": {"capability": "vision", "prefer": "ready"},
     "science": {"capability": "tools", "prefer": "science_endpoint"},
-    # GLM/control when probed reachable and ADESK_EXTERNAL_CALLS=1, else a
+    # GLM/control when probed reachable and DESKMCP_EXTERNAL_CALLS=1, else a
     # tools-capable always-up Aleph model. Mirrors router/policy.yaml.
     "control": {"capability": "tools", "prefer": "ready"},
 }
@@ -102,11 +102,11 @@ class Router:
         override = provider_conf.role_models().get(role, "")
         if provider["id"] != "aleph":
             eid = provider_conf._env_id(provider["id"])
-            return (os.environ.get(f"ADESK_PROVIDER_{eid}_MODEL") or override or
+            return (os.environ.get(f"DESKMCP_PROVIDER_{eid}_MODEL") or override or
                     provider.get("model", ""))
         cap = RULES.get(role, RULES["planning"])["capability"]
         entries = list(self.capability_index.get(cap, []))
-        if provider.get("always_up_only") or os.environ.get("ADESK_ALWAYS_UP_ONLY") == "1":
+        if provider.get("always_up_only") or os.environ.get("DESKMCP_ALWAYS_UP_ONLY") == "1":
             always = [e for e in entries if e.get("ready") and e.get("scaled_up") and
                       not (e.get("scaling") or {}).get("scale_to_zero", False)]
             entries = always or entries

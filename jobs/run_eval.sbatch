@@ -1,21 +1,21 @@
 #!/bin/bash
 # One short CPU job bundles all self-tests + the deterministic fixture suite.
-#SBATCH --job-name=adesk-eval
+#SBATCH --job-name=deskmcp-eval
 #SBATCH --account=aip-rahimk
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=8G
 #SBATCH --time=00:20:00
-#SBATCH --output=/scratch/rahimk/agent-desktop/logs/%x_%j.out
-#SBATCH --error=/scratch/rahimk/agent-desktop/logs/%x_%j.err
+#SBATCH --output=/scratch/rahimk/slurm-deskmcp/logs/%x_%j.out
+#SBATCH --error=/scratch/rahimk/slurm-deskmcp/logs/%x_%j.err
 # NO --partition (Lua auto-routing). NO --gres (CPU-only).
 
-source /project/aip-rahimk/agent-desktop-ood/jobs/env.sh
+source /project/aip-rahimk/slurm-deskmcp/jobs/env.sh
 set -e   # a failing self-test must fail the job, not hide in stderr
-R=$ADESK_ROOT
+R=$DESKMCP_ROOT
 trap 'python3 -I -B "$R/jobs/allocate.py" --run-root "$RUN_ROOT" --release || true' EXIT
-: "${ADESK_EVAL_PORTS:?jobs/allocate.py must set ADESK_EVAL_PORTS}"
+: "${DESKMCP_EVAL_PORTS:?jobs/allocate.py must set DESKMCP_EVAL_PORTS}"
 umask 077
 
 echo "=== stdlib self-tests (no network, no credentials) ==="
@@ -30,7 +30,7 @@ python3 -I "$R/mcp/server.py" --port 0 --dump-tools "$RUN_ROOT/tools.json" || tr
 echo "=== deterministic fixtures (programmatic checkers) ==="
 status=0
 python3 -I -B "$R/evals/run_suite.py" --tasks-dir "$R/evals/tasks" \
-  --run-dir "$RUN_ROOT/evals" --server-ports "$ADESK_EVAL_PORTS" \
+  --run-dir "$RUN_ROOT/evals" --server-ports "$DESKMCP_EVAL_PORTS" \
   --results "$RUN_ROOT/evals/summary.json" || status=$?
 
 echo "=== provenance ==="

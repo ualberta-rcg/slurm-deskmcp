@@ -7,7 +7,7 @@ unique per node, shared-Lustre RUN_ROOT/XDG/HF paths are unique globally, claim
 files were released, and provenance manifests contain no cross-job writes or
 token/key-shaped leaks.
 
-    python3 -I -B evals/isolation_check.py --runs-dir "$ADESK_SCRATCH/runs" \
+    python3 -I -B evals/isolation_check.py --runs-dir "$DESKMCP_SCRATCH/runs" \
         --out "$RUN_ROOT/isolation.json"
 
 Prints ISOLATION_RESULT ok=N/N ... conflicts=<n>; never prints a claim token.
@@ -50,6 +50,27 @@ def claim_paths(doc):
             list((claims.get("ports") or {}).values()) if p]
 
 
+def own_claim(path, token):
+    """Is this claim file still held by THIS allocation's token?
+
+    Node-local claim names are reusable: after a job releases, a later job (or
+    the aggregator itself) can legitimately claim the same display/port path.
+    Existence alone is not evidence of an unreleased claim (job 3036545 saw two
+    false positives from its own live claims). A live file with THIS token is a
+    real leak; a file with a different token belongs to another allocation.
+    """
+    p = Path(path)
+    if not p.is_file():
+        return False
+    if not token:
+        return True                      # no token to compare: fail closed
+    try:
+        doc = json.loads(p.read_text(errors="ignore"))
+    except (OSError, ValueError):
+        return True                      # unreadable: fail closed
+    return str((doc or {}).get("claim_token", "")) == str(token)
+
+
 def token_leaks(root, token):
     """Bounded text scan: the token belongs ONLY in its own 0600 allocation files.
 
@@ -80,11 +101,11 @@ def token_leaks(root, token):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs-dir", default=os.path.join(
-        os.environ.get("ADESK_SCRATCH", "/scratch/rahimk/agent-desktop"), "runs"))
-    ap.add_argument("--job-ids", default=os.environ.get("ADESK_ISOLATION_JOBS", ""),
+        os.environ.get("DESKMCP_SCRATCH", "/scratch/rahimk/slurm-deskmcp"), "runs"))
+    ap.add_argument("--job-ids", default=os.environ.get("DESKMCP_ISOLATION_JOBS", ""),
                     help="optional comma-separated job ids to scope this acceptance run")
     ap.add_argument("--since", type=float,
-                    default=float(os.environ.get("ADESK_ISOLATION_SINCE", "0")),
+                    default=float(os.environ.get("DESKMCP_ISOLATION_SINCE", "0")),
                     help="epoch seconds; allocation.json created at/after this time")
     ap.add_argument("--out", default="isolation.json")
     ap.add_argument("--allow-active", action="store_true",
@@ -132,7 +153,8 @@ def main():
                 problems[tag].append(f"collision:{key}")
             seen[scope][bucket].append((node, jid))
         if not args.allow_active:
-            left = [p for p in claim_paths(doc) if Path(p).exists()]
+            left = [p for p in claim_paths(doc)
+                    if own_claim(p, doc.get("claim_token", ""))]
             if left:
                 unreleased.append(tag)
                 problems[tag].append(f"unreleased_claims={len(left)}")

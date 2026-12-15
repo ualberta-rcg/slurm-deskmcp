@@ -1,18 +1,18 @@
 #!/bin/bash
 # Phase 0 -- read-only environment verification on a COMPUTE node.
 # No Python/compiles/installs on the login node; everything here runs in a job.
-#SBATCH --job-name=adesk-p0
+#SBATCH --job-name=deskmcp-p0
 #SBATCH --account=aip-rahimk
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=2
 #SBATCH --mem=4G
 #SBATCH --time=00:15:00
-#SBATCH --output=/scratch/rahimk/agent-desktop/logs/%x_%j.out
-#SBATCH --error=/scratch/rahimk/agent-desktop/logs/%x_%j.err
+#SBATCH --output=/scratch/rahimk/slurm-deskmcp/logs/%x_%j.out
+#SBATCH --error=/scratch/rahimk/slurm-deskmcp/logs/%x_%j.err
 # NO --partition (Lua auto-routing). NO --gres (CPU-only probe).
 
-source /project/aip-rahimk/agent-desktop-ood/jobs/env.sh
+source /project/aip-rahimk/slurm-deskmcp/jobs/env.sh
 
 PROBE=$RUN_ROOT/probe.txt
 : > "$PROBE"; chmod 600 "$PROBE"
@@ -21,7 +21,7 @@ p(){ printf '%s\n' "$*" >> "$PROBE"; }
 # Sentinel: a fake token in the environment. If it appears in the probe output
 # or the job log, an env/header dump leaked. Never print matching lines.
 SENTINEL="ADESK_FAKE_TOKEN_7f3c91e0b4a"
-export ADESK_FAKE_TOKEN="$SENTINEL"
+export DESKMCP_FAKE_TOKEN="$SENTINEL"
 
 p "=== phase0 probe: job=$SLURM_JOB_ID node=$SLURM_NODELIST date=$(date -Is) ==="
 p "slurm_version=$(scontrol --version 2>&1)"
@@ -78,7 +78,8 @@ p "--- docs RAG reachability (status only) ---"
 p "docs_api_status=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 -X POST https://docs-api.vulcan.alliancecan.ca/query -H 'Content-Type: application/json' -d '{"question":"Slurm job time limits","top_n":1}' 2>/dev/null || echo blocked)"
 
 cat "$PROBE"
-LOG=/scratch/rahimk/agent-desktop/logs/${SLURM_JOB_NAME}_${SLURM_JOB_ID}.out
+LOG=/scratch/rahimk/slurm-deskmcp/logs/${SLURM_JOB_NAME}_${SLURM_JOB_ID}.out
+[ -f "$LOG" ] || { echo "REDACTION_SELF_TEST=LEAK"; status=1; }
 if grep -q "$SENTINEL" "$PROBE" || grep -q "$SENTINEL" "$LOG" 2>/dev/null; then
   echo "REDACTION_SELF_TEST=LEAK"
 else

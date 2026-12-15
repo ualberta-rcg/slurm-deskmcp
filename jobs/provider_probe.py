@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """In-job, status-only provider probe for the Z.ai/GLM route.
 
-Reads ~/.claude/settings.json.zai INSIDE the Slurm job and extracts only
+Reads ~/.claude/settings.json.zai.max INSIDE the Slurm job and extracts only
 credential-safe facts: the base URL HOST, model NAMES, env key NAMES, and
 whether a token field is present. No token value is printed, written, or logged;
 a sentinel self-test verifies the redaction filter. Standard library only.
@@ -22,7 +22,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "mcp"))
 from client import scrub  # noqa: E402
 
 SECRET_NAME = re.compile(r"(?i)(token|key|secret|passwd|password|credential)")
-SETTINGS = Path(os.environ.get("HOME", ".")) / ".claude" / "settings.json.zai"
+SETTINGS = Path(os.environ.get(
+    "DESKMCP_ZAI_SETTINGS",
+    str(Path(os.environ.get("HOME", ".")) / ".claude" / "settings.json.zai.max")))
 
 
 def host_only(url):
@@ -99,6 +101,20 @@ def reach_verdict(facts):
             "reason": reason, "public_text_only": True, "credential_sent": False}
 
 
+def model_from_facts(facts):
+    """Probe-decided model NAME from safe facts only; never guessed.
+
+    `ANTHROPIC_DEFAULT_*` names are the credential-safe model facts extracted
+    from the settings file; the top-level `model` field is the fallback.
+    """
+    names = facts.get("model_names") or {}
+    for key in ("ANTHROPIC_DEFAULT_OPUS_MODEL", "ANTHROPIC_DEFAULT_SONNET_MODEL",
+                "ANTHROPIC_DEFAULT_HAIKU_MODEL"):
+        if names.get(key):
+            return str(names[key])
+    return str(facts.get("model") or "")
+
+
 def redaction_self_test(facts, secret_value):
     """Prove a token-shaped value cannot reach the report or this process's stdout."""
     text = json.dumps(scrub(facts))
@@ -123,6 +139,8 @@ def main():
         print(f"PROVIDER_REACH status=parse_error reason={type(exc).__name__}")
         return 1
     facts = safe_facts(doc)
+    model = model_from_facts(facts)
+    facts["probe_model"] = model  # a NAME from safe facts, never a credential
     # Presence check only: the value is compared, never printed or written.
     secret_value = (doc.get("env") or {}).get("ANTHROPIC_AUTH_TOKEN", "")
     clean = redaction_self_test(facts, str(secret_value))
@@ -146,12 +164,18 @@ def main():
           f"token_present={'yes' if facts['token_field_present'] else 'no'} "
           f"models={len(facts['model_names'])} env_names={len(facts['env_key_names'])} "
           f"redaction_self_test=CLEAN out={q}")
-    # Host-only value for child processes; no token on argv or in logs.
+    model_ok = bool(model) and bool(re.fullmatch(r"[A-Za-z0-9._-]{1,80}", model))
+    print(f"MODEL_FACT_GATE={'PASS' if model_ok else 'FAIL'} source=safe_facts")
+    # Host-only value for child processes; no token on argv or in logs. Never
+    # inject the full ANTHROPIC_BASE_URL: its /api/anthropic path is already in
+    # the probe-decided chat_path and would be duplicated by the adapter.
     if facts["base_url_host"]:
-        (root / "provider_host.env").write_text(
-            f"export ADESK_PROVIDER_ZAI_BASE_URL='{facts['base_url_host']}'\n")
+        lines = [f"export DESKMCP_PROVIDER_ZAI_BASE_URL='{facts['base_url_host']}'"]
+        if model_ok:
+            lines.append(f"export DESKMCP_PROVIDER_ZAI_MODEL='{model}'")
+        (root / "provider_host.env").write_text("\n".join(lines) + "\n")
         os.chmod(root / "provider_host.env", 0o600)
-    return 0
+    return 0 if model_ok else 1
 
 
 if __name__ == "__main__":

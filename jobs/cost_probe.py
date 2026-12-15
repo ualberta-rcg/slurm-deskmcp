@@ -39,10 +39,22 @@ MIN_ROLES, MIN_ROUTES, MIN_CALLS = 4, 3, 4
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run-root", default=os.environ.get("RUN_ROOT", "."))
+    ap.add_argument("--require-external", action="store_true",
+                    help="additively require a measured real GLM call")
     args = ap.parse_args()
     root = Path(args.run_root)
     providers, defaults = load_providers()
     by_id = {p["id"]: p for p in providers}
+    if args.require_external:
+        # Fail closed BEFORE any call if the zai route cannot resolve a model;
+        # otherwise an Aleph-only run could look green.
+        zai = by_id.get("zai", {})
+        model = os.environ.get("DESKMCP_PROVIDER_ZAI_MODEL", "") or zai.get("model", "")
+        gate = bool(zai.get("usable")) and bool(model)
+        print(f"EXTERNAL_MODEL_GATE={'PASS' if gate else 'FAIL'} "
+              f"usable={bool(zai.get('usable'))}")
+        if not gate:
+            return 1
     catalog = load_catalog(root)
     r = Router({"models": catalog}, frontier_enabled=frontier_enabled_from_config(),
                providers=providers, defaults=defaults,
@@ -82,13 +94,16 @@ def main():
     ok = (costs["calls"] >= MIN_CALLS and len(costs["roles"]) >= MIN_ROLES and
           len(costs["routes"]) >= MIN_ROUTES and costs["total_cost_units"] > 0 and
           r.select_frontier() is None)
+    if args.require_external:
+        ok = ok and "zai" in costs["providers"] and \
+            costs["external_calls"] >= 1 and len(costs["providers"]) >= 2
     print(f"COST_RESULT calls={costs['calls']} roles={len(costs['roles'])} "
           f"providers={len(costs['providers'])} routes={len(costs['routes'])} "
           f"external_calls={costs['external_calls']} public_text_only=true "
           f"cost_units={costs['total_cost_units']} failed={','.join(failures) or 'none'}")
     print(f"COST_GATE={'PASS' if ok else 'FAIL'} "
           f"min_roles={MIN_ROLES} min_routes={MIN_ROUTES} min_calls={MIN_CALLS} "
-          f"frontier=off")
+          f"require_external={'yes' if args.require_external else 'no'} frontier=off")
     return 0 if ok else 1
 
 

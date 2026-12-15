@@ -69,7 +69,7 @@ class UnixPeer:
     def call(self, method, params=None):
         self.rid += 1
         msg = {"jsonrpc": "2.0", "id": self.rid, "method": method,
-               "adesk_token": self.token}
+               "deskmcp_token": self.token}
         if params is not None:
             msg["params"] = params
         self.f.write((json.dumps(msg) + "\n").encode())
@@ -114,7 +114,7 @@ def drive(peer, root):
               "capability_gated": "app.launch" not in names or
                   "apps" in (caps.read_text() if caps.is_file() else ""),
               "capabilities_file": caps.is_file(),
-              "no_token_in_reply": "adesk_token" not in text}
+              "no_token_in_reply": "deskmcp_token" not in text}
     ok = all(checks.values())
     print(f"PEER_RESULT transport={peer.name} ok={'yes' if ok else 'no'} "
           f"initialize={'ok' if checks['initialize'] else 'BAD'} tools={len(tools)} "
@@ -132,7 +132,7 @@ def main():
     root = Path(args.run_root)
     conn = connection(root)
     peers = [StdioPeer()]
-    sock = conn.get("socket") or os.environ.get("ADESK_UNIX_SOCKET", "")
+    sock = conn.get("socket") or os.environ.get("DESKMCP_UNIX_SOCKET", "")
     token_file = conn.get("peer_token_file")
     if sock and Path(sock).exists() and token_file and Path(token_file).is_file():
         try:

@@ -35,8 +35,8 @@ def payload(text):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--url", default=os.environ.get("ADESK_MCP_URL", ""))
-    ap.add_argument("--token-file", default=os.environ.get("ADESK_MCP_TOKEN_FILE", ""))
+    ap.add_argument("--url", default=os.environ.get("DESKMCP_MCP_URL", ""))
+    ap.add_argument("--token-file", default=os.environ.get("DESKMCP_MCP_TOKEN_FILE", ""))
     ap.add_argument("--run-root", default=os.environ.get("RUN_ROOT", "."))
     args = ap.parse_args()
     if not args.url:

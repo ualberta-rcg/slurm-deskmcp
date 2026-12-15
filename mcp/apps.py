@@ -4,7 +4,7 @@
 Fixed argv only, no shell, no arbitrary command strings. PID ownership is
 tracked in-process and mirrored to $RUN_ROOT/apps.json (0600). The `apps`
 capability group is OFF by default and enabled explicitly for trusted runs
-(ADESK_CAPABILITIES=core,xtest,cdp,images,a11y,apps).
+(DESKMCP_CAPABILITIES=core,xtest,cdp,images,a11y,apps).
 
     app.list {}                        -> catalog + availability
     app.launch {"name": "xterm"}       -> pid, argv (scrubbed), log path
@@ -59,7 +59,7 @@ HEAVY = {"qgis": ("qgis", [], True), "paraview": ("paraview", [], True)}
 
 def available(name):
     entry = CATALOG.get(name) or (HEAVY.get(name) if
-                                  os.environ.get("ADESK_ENABLE_HEAVY_APPS") == "1" else None)
+                                  os.environ.get("DESKMCP_ENABLE_HEAVY_APPS") == "1" else None)
     if not entry:
         return None
     return entry if shutil.which(entry[0]) else None
@@ -67,12 +67,12 @@ def available(name):
 
 def list_apps(args=None):
     names = sorted(CATALOG) + (sorted(HEAVY) if
-                               os.environ.get("ADESK_ENABLE_HEAVY_APPS") == "1" else [])
+                               os.environ.get("DESKMCP_ENABLE_HEAVY_APPS") == "1" else [])
     return {"ok": True, "apps": [{"name": n, "binary": (CATALOG.get(n) or HEAVY[n])[0],
                                   "available": available(n) is not None,
                                   "fixed_argv": True, "requires_display":
                                   (CATALOG.get(n) or HEAVY[n])[2]} for n in names],
-            "heavy_enabled": os.environ.get("ADESK_ENABLE_HEAVY_APPS") == "1",
+            "heavy_enabled": os.environ.get("DESKMCP_ENABLE_HEAVY_APPS") == "1",
             "launched": len(_PIDS)}
 
 

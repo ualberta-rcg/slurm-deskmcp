@@ -32,7 +32,7 @@ def decorate(event, *, method="tools/call", session_id="", provider="", role="",
         "gen_ai.agent.role": role,
         "gen_ai.usage.input_tokens": int(tokens_in),
         "gen_ai.usage.output_tokens": int(tokens_out),
-        "adesk.cost_units": float(cost_units),
+        "deskmcp.cost_units": float(cost_units),
     })
     return out
 

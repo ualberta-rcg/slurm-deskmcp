@@ -41,7 +41,7 @@ from router import RULES as ROLE_RULES, Router as CatalogRouter  # noqa: E402
 import providers as provider_conf  # noqa: E402
 
 PROTOCOL_VERSION = "2025-06-18"
-SERVER_INFO = {"name": "adesk-mcp", "version": "0.1.0"}
+SERVER_INFO = {"name": "deskmcp-mcp", "version": "0.1.0"}
 MAX_BODY = 1 << 20
 HTTP_TIMEOUT = 15
 
@@ -101,7 +101,7 @@ def cdp_url(path: str) -> str:
 
 
 def fixture_url(path: str) -> str:
-    port = int(os.environ.get("ADESK_FIXTURE_PORT", "0"))
+    port = int(os.environ.get("DESKMCP_FIXTURE_PORT", "0"))
     return f"http://127.0.0.1:{port}{path}"
 
 
@@ -439,7 +439,7 @@ def dispatch(name, args):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "adesk-mcp/0.1"
+    server_version = "deskmcp-mcp/0.1"
     token = None
 
     def log_message(self, fmt, *a):
@@ -466,7 +466,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path.rstrip("/") == "/health":
             # Ownership echo for jobs/verify_claims.py (no secret, loopback only).
             self._reply({"ok": True, "tools": len(registry.tools_list()),
-                         "claim": os.environ.get("ADESK_CLAIM_TOKEN", "")})
+                         "claim": os.environ.get("DESKMCP_CLAIM_TOKEN", "")})
         else:
             self._reply({"error": "v1 has no SSE/GET stream; POST /mcp"}, 405)
 
@@ -522,7 +522,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, required=True)
     ap.add_argument("--run-root", default=os.environ.get("RUN_ROOT", "."))
-    ap.add_argument("--token-file", default=os.environ.get("ADESK_MCP_TOKEN_FILE", ""))
+    ap.add_argument("--token-file", default=os.environ.get("DESKMCP_MCP_TOKEN_FILE", ""))
     ap.add_argument("--dump-tools", default="")
     args = ap.parse_args()
 

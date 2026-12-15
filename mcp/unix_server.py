@@ -22,12 +22,12 @@ import transport  # noqa: E402
 
 
 def socket_path():
-    p = os.environ.get("ADESK_UNIX_SOCKET")
+    p = os.environ.get("DESKMCP_UNIX_SOCKET")
     if p:
         return Path(p)
     base = os.environ.get("SLURM_TMPDIR", "/tmp")
-    aid = os.environ.get("ADESK_ALLOC_ID", os.environ.get("SLURM_JOB_ID", "local"))
-    return Path(base) / f"adesk_{aid}.sock"
+    aid = os.environ.get("DESKMCP_ALLOC_ID", os.environ.get("SLURM_JOB_ID", "local"))
+    return Path(base) / f"deskmcp_{aid}.sock"
 
 
 def write_connection(run_root, sock):

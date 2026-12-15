@@ -12,6 +12,8 @@ this request; never logged or persisted.
 from __future__ import annotations
 
 import json
+import os
+import re
 import sys
 import urllib.request
 from pathlib import Path
@@ -20,6 +22,28 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from providers import key  # noqa: E402
 
 ANTHROPIC_VERSION = "2023-06-01"
+BETA_TOKEN = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+
+
+def beta_headers():
+    """Opt-in public anthropic-beta tokens; env NAME holds no credential."""
+    tokens = [t.strip() for t in
+              os.environ.get("DESKMCP_PROVIDER_ZAI_BETA", "").split(",") if t.strip()]
+    if any(not BETA_TOKEN.fullmatch(t) for t in tokens):
+        raise RuntimeError("invalid DESKMCP_PROVIDER_ZAI_BETA token")
+    return ",".join(tokens)
+
+
+def normalized_headers(headers):
+    """Safe view for probes: names/values only, Authorization as presence."""
+    out = {}
+    for name, value in (headers or {}).items():
+        low = str(name).lower()
+        if low in ("authorization", "x-api-key"):
+            out["authorization_present"] = True
+        else:
+            out[low] = str(value)[:120]
+    return out
 
 
 def normalize_tools(tools):
@@ -80,6 +104,9 @@ def chat(entry, model, messages, tools=None, *, max_tokens=1024,
     url = entry["base_url"].rstrip("/") + entry.get("chat_path", "/v1/messages")
     headers = {"Content-Type": "application/json", "Accept": "application/json",
                "anthropic-version": ANTHROPIC_VERSION}
+    beta = beta_headers()
+    if beta:
+        headers["anthropic-beta"] = beta
     # ANTHROPIC_AUTH_TOKEN implies a bearer header; x-api-key is opt-in via conf.
     if entry.get("auth_header") == "x-api-key":
         headers["x-api-key"] = secret

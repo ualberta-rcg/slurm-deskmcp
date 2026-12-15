@@ -51,7 +51,7 @@ as our Xvfb. Phase 0.5 confirmed `Atspi-2.0.typelib` exists but `xdotool`,
 ## Capability-gated v2 control surface
 
 `mcp/registry.py` is the single source of truth for all three transports:
-`configured_groups()` parses `ADESK_CAPABILITIES` (default
+`configured_groups()` parses `DESKMCP_CAPABILITIES` (default
 `core,xtest,cdp,images,a11y`; unknown names fail closed to `core`), `doctors()`
 probes readiness per group (cached 60 s), `enabled_groups()` hides groups whose
 doctor fails, and `tools_list()` merges `server.TOOLS` with the enabled extras
@@ -65,7 +65,7 @@ readiness, annotations and tool count; `mcp/capabilities.py --doctor` prints it.
 |---|---|---|
 | `xtest` | `mcp/x11.py` ctypes XTEST | `desktop.geometry`, `desktop.move`, `desktop.drag`, `desktop.batch`, `desktop.windows`, `desktop.activate` (raise/focus an EWMH id and return its absolute geometry), and real `desktop.click`/`type`/`key`/`scroll` overrides |
 | `cdp` | `mcp/browser.py` on `mcp/cdp.py` | `browser.navigate`, `browser.snapshot` (`snapshot_id` + `e0..eN`), `browser.dom`, `browser.click` (ref or x,y), `browser.type`, `browser.key`, `browser.screenshot` |
-| `images` | `mcp/images.py` + ImageMagick | `image.capture`, `image.scale` (XGA/WXGA + coordinate mapping), `image.som` (`ADESK_SOM=1`), `image.content` (on-cluster only) |
+| `images` | `mcp/images.py` + ImageMagick | `image.capture`, `image.scale` (XGA/WXGA + coordinate mapping), `image.som` (`DESKMCP_SOM=1`), `image.content` (on-cluster only) |
 | `a11y` | `mcp/a11y.py` AT-SPI | real `desktop.a11y_tree` override (`snapshot_id`, `element_index`, 4000-byte clip) and `desktop.a11y_element` |
 | `apps` | `mcp/apps.py` allowlist | `app.list`, `app.launch`, `app.state`; **off by default**, fixed argv only, PID ownership tracked |
 
@@ -74,7 +74,15 @@ returns `coordinate_scale` and `map_to_original` so a vision model's scaled
 coordinates can be mapped back. Page/DOM/a11y/screen text is untrusted DATA,
 bounded (120 DOM nodes, 200 a11y nodes, 4000-byte clip, 32 actions per batch)
 and hashed into events. `image.content` refuses with
-`EXTERNAL_SCREEN_CONTENT_FORBIDDEN` when `ADESK_EXTERNAL_CALLS=1`.
+`EXTERNAL_SCREEN_CONTENT_FORBIDDEN` when `DESKMCP_EXTERNAL_CALLS=1`.
+
+The v3 external probe (`jobs/external_probe.py`) exercises the
+`anthropic_compat` adapter's toolset and header path: `normalize_tools()` maps
+public OpenAI-shaped specs to `input_schema`, `ANTHROPIC_VERSION` is sent as
+`anthropic-version`, and opt-in `DESKMCP_PROVIDER_ZAI_BETA` adds a validated
+`anthropic-beta` header. `normalized_headers()` exposes a safe view (names and
+presence, never the Authorization value) for probes. No SDK, and
+`openai_compat.py` is never touched by this path.
 
 ## Transports
 
@@ -106,7 +114,7 @@ v2 (`mcp/events.py`) adds semconv attributes from
 `third_party/semantic-conventions-genai`: `mcp.method.name`, `mcp.session.id`,
 `gen_ai.execute_tool.name`, `gen_ai.tool.call.id` (16-hex hash),
 `gen_ai.client.token.usage`, `gen_ai.provider.name`, `gen_ai.request.model`,
-`gen_ai.agent.role`, usage input/output tokens, and `adesk.cost_units`.
+`gen_ai.agent.role`, usage input/output tokens, and `deskmcp.cost_units`.
 `events.append_cost()`/`summary()` feed `cost.json` for multi-model splitting.
 
 ## Isolation
@@ -115,12 +123,12 @@ v1 derived resources from `SLOT=jobid*8+array_task_id` and modulo arithmetic;
 that only *looked* isolated (SWARM-LITE job 2981913) and capped each job at 8
 tasks. v2 sources `jobs/env.sh`, which calls `jobs/allocate.py` inside the job:
 displays (100–999) and OS-assigned loopback ports are reserved with
-`O_CREAT|O_EXCL` claim files under node-local `/tmp/adesk_claims`, holding each
+`O_CREAT|O_EXCL` claim files under node-local `/tmp/deskmcp_claims`, holding each
 port's socket until `allocation.json` (0600) and `allocation.env` are written.
 The shell-safe env file exports `DISP`, `CDP_PORT`, `MCP_PORT`,
-`ADESK_FIXTURE_PORT`, `VNC_PORT`, `WEB_PORT`, `ADESK_SIDECAR_PORT`,
-`ADESK_EVAL_PORTS`, per-job `TMP`, `XDG_CACHE_HOME`, `HF_HOME`, and
-`ADESK_CLAIM_TOKEN` (16 hex, never a credential, never printed). Stale claims
+`DESKMCP_FIXTURE_PORT`, `VNC_PORT`, `WEB_PORT`, `DESKMCP_SIDECAR_PORT`,
+`DESKMCP_EVAL_PORTS`, per-job `TMP`, `XDG_CACHE_HOME`, `HF_HOME`, and
+`DESKMCP_CLAIM_TOKEN` (16 hex, never a credential, never printed). Stale claims
 are reclaimed only when their PID is dead and they are older than the 24 h TTL;
 a live or unreadable foreign claim is never stolen. `--release` in EXIT traps
 removes only claims matching this run's token.

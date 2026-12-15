@@ -25,7 +25,7 @@ import allocate  # noqa: E402
 
 def spawn(claim_dir: Path, root: Path):
     env = dict(os.environ)
-    env["ADESK_CLAIM_DIR"] = str(claim_dir)
+    env["DESKMCP_CLAIM_DIR"] = str(claim_dir)
     return subprocess.Popen(
         [sys.executable, "-I", "-B", str(HERE / "allocate.py"),
          "--run-root", str(root), "--emit", str(root / "allocation.env")],

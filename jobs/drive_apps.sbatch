@@ -5,36 +5,36 @@
 # frames, peer transports, and a measured multi-model cost drive.
 #   sbatch jobs/drive_apps.sbatch
 #   sbatch --array=0-7 jobs/drive_apps.sbatch   # concurrency acceptance
-#SBATCH --job-name=adesk-drive-apps
+#SBATCH --job-name=deskmcp-drive-apps
 #SBATCH --account=aip-rahimk
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=32G
 #SBATCH --time=01:30:00
-#SBATCH --output=/scratch/rahimk/agent-desktop/logs/%x_%j.out
-#SBATCH --error=/scratch/rahimk/agent-desktop/logs/%x_%j.err
+#SBATCH --output=/scratch/rahimk/slurm-deskmcp/logs/%x_%j.out
+#SBATCH --error=/scratch/rahimk/slurm-deskmcp/logs/%x_%j.err
 # NO --partition (Lua auto-routing). NO --gres (CPU-only).
 
-source /project/aip-rahimk/agent-desktop-ood/jobs/env.sh
+source /project/aip-rahimk/slurm-deskmcp/jobs/env.sh
 set +x
 umask 077
-R=$ADESK_ROOT
-ADESK_PIDS=()
+R=$DESKMCP_ROOT
+DESKMCP_PIDS=()
 status=0
 SENTINEL="ADESK_FAKE_TOKEN_7f3c91e0b4a"
-export ADESK_FAKE_TOKEN="$SENTINEL"
-LOG=/scratch/rahimk/agent-desktop/logs/${SLURM_JOB_NAME}_${SLURM_JOB_ID}.out
-export ADESK_CAPABILITIES=core,xtest,cdp,images,a11y,apps
-export ADESK_SOM=1
-export ADESK_ALWAYS_UP_ONLY=1
-export ADESK_EXTERNAL_CALLS=0     # screen-derived content stays on-cluster
+export DESKMCP_FAKE_TOKEN="$SENTINEL"
+LOG=/scratch/rahimk/slurm-deskmcp/logs/${SLURM_JOB_NAME}_${SLURM_JOB_ID}.out
+export DESKMCP_CAPABILITIES=core,xtest,cdp,images,a11y,apps
+export DESKMCP_SOM=1
+export DESKMCP_ALWAYS_UP_ONLY=1
+export DESKMCP_EXTERNAL_CALLS=0     # screen-derived content stays on-cluster
 
 stop_recording(){
-  if [ -n "${ADESK_FFMPEG_PID:-}" ]; then
-    kill -INT "$ADESK_FFMPEG_PID" 2>/dev/null || true
-    for i in 1 2 3 4 5; do kill -0 "$ADESK_FFMPEG_PID" 2>/dev/null || break; sleep 1; done
-    unset ADESK_FFMPEG_PID
+  if [ -n "${DESKMCP_FFMPEG_PID:-}" ]; then
+    kill -INT "$DESKMCP_FFMPEG_PID" 2>/dev/null || true
+    for i in 1 2 3 4 5; do kill -0 "$DESKMCP_FFMPEG_PID" 2>/dev/null || break; sleep 1; done
+    unset DESKMCP_FFMPEG_PID
   fi
 }
 stop_services(){
@@ -48,28 +48,28 @@ stop_services(){
                "$RUN_ROOT/apps.json" 2>/dev/null); do
     kill "$pid" 2>/dev/null || true
   done
-  for ((i=${#ADESK_PIDS[@]}-1; i>=0; i--)); do
-    [ "${ADESK_PIDS[i]}" = "${ADESK_DISPLAY_PID:-}" ] && continue
-    kill "${ADESK_PIDS[i]}" 2>/dev/null || true
+  for ((i=${#DESKMCP_PIDS[@]}-1; i>=0; i--)); do
+    [ "${DESKMCP_PIDS[i]}" = "${DESKMCP_DISPLAY_PID:-}" ] && continue
+    kill "${DESKMCP_PIDS[i]}" 2>/dev/null || true
   done
   for i in 1 2 3 4 5; do
     alive=0
-    for pid in "${ADESK_PIDS[@]}"; do
-      [ "$pid" = "${ADESK_DISPLAY_PID:-}" ] && continue
+    for pid in "${DESKMCP_PIDS[@]}"; do
+      [ "$pid" = "${DESKMCP_DISPLAY_PID:-}" ] && continue
       kill -0 "$pid" 2>/dev/null && alive=1
     done
     [ "$alive" = 0 ] && break
     sleep 1
   done
-  for pid in "${ADESK_PIDS[@]}"; do
-    [ "$pid" = "${ADESK_DISPLAY_PID:-}" ] || kill -9 "$pid" 2>/dev/null || true
+  for pid in "${DESKMCP_PIDS[@]}"; do
+    [ "$pid" = "${DESKMCP_DISPLAY_PID:-}" ] || kill -9 "$pid" 2>/dev/null || true
   done
-  if [ -n "${ADESK_DISPLAY_PID:-}" ]; then
-    kill "$ADESK_DISPLAY_PID" 2>/dev/null || true
-    for i in 1 2 3 4 5; do kill -0 "$ADESK_DISPLAY_PID" 2>/dev/null || break; sleep 1; done
-    kill -9 "$ADESK_DISPLAY_PID" 2>/dev/null || true
+  if [ -n "${DESKMCP_DISPLAY_PID:-}" ]; then
+    kill "$DESKMCP_DISPLAY_PID" 2>/dev/null || true
+    for i in 1 2 3 4 5; do kill -0 "$DESKMCP_DISPLAY_PID" 2>/dev/null || break; sleep 1; done
+    kill -9 "$DESKMCP_DISPLAY_PID" 2>/dev/null || true
   fi
-  ADESK_PIDS=()
+  DESKMCP_PIDS=()
 }
 cleanup(){
   stop_services
@@ -104,30 +104,30 @@ python3 -I -B -c 'import ast,sys; [ast.parse(open(f).read(), f) for f in sys.arg
 
 echo "=== allocated desktop + ownership-verified services ==="
 source "$R/desktop/launchers.sh"
-: "${ADESK_FIXTURE_PORT:?allocator must set ADESK_FIXTURE_PORT}"
+: "${DESKMCP_FIXTURE_PORT:?allocator must set DESKMCP_FIXTURE_PORT}"
 : "${MCP_PORT:?allocator must set MCP_PORT}"
 : "${CDP_PORT:?allocator must set CDP_PORT}"
 MCP_TOKEN_FILE=$TMP/mcp.token
 (umask 077; head -c 24 /dev/urandom | base64 | tr -d '/+=' | head -c 16 > "$MCP_TOKEN_FILE")
-export ADESK_MCP_TOKEN_FILE=$MCP_TOKEN_FILE
+export DESKMCP_MCP_TOKEN_FILE=$MCP_TOKEN_FILE
 
-adesk_start_display || exit 1
+deskmcp_start_display || exit 1
 python3 -I -B "$R/jobs/verify_claims.py" || exit 1
-adesk_start_xfce || exit 1
-python3 -I -B "$R/evals/fixtures/server.py" --port "$ADESK_FIXTURE_PORT" \
+deskmcp_start_xfce || exit 1
+python3 -I -B "$R/evals/fixtures/server.py" --port "$DESKMCP_FIXTURE_PORT" \
   --run-dir "$RUN_ROOT" > "$RUN_ROOT/fixture.log" 2>&1 &
-ADESK_PIDS+=($!)
-adesk_start_chrome "http://127.0.0.1:$ADESK_FIXTURE_PORT/" || exit 1
-adesk_start_recording "$RUN_ROOT/apps_session.mp4"
+DESKMCP_PIDS+=($!)
+deskmcp_start_chrome "http://127.0.0.1:$DESKMCP_FIXTURE_PORT/" || exit 1
+deskmcp_start_recording "$RUN_ROOT/apps_session.mp4"
 
 python3 -I "$R/mcp/server.py" --port "$MCP_PORT" --run-root "$RUN_ROOT" \
   --token-file "$MCP_TOKEN_FILE" > "$RUN_ROOT/mcp.log" 2>&1 &
-ADESK_PIDS+=($!)
+DESKMCP_PIDS+=($!)
 python3 -I -B "$R/mcp/unix_server.py" --run-root "$RUN_ROOT" \
   > "$RUN_ROOT/unix_server.log" 2>&1 &
-ADESK_PIDS+=($!)
+DESKMCP_PIDS+=($!)
 for i in $(seq 1 20); do
-  curl -s -o /dev/null --max-time 2 "http://127.0.0.1:$ADESK_FIXTURE_PORT/health" && \
+  curl -s -o /dev/null --max-time 2 "http://127.0.0.1:$DESKMCP_FIXTURE_PORT/health" && \
   curl -s -o /dev/null --max-time 2 "http://127.0.0.1:$MCP_PORT/health" && \
   grep -q unix_listening "$RUN_ROOT/unix_server.log" && break
   sleep 1
@@ -170,6 +170,7 @@ seff "$SLURM_JOB_ID" > "$RUN_ROOT/seff.txt" 2>&1 || true
 echo "=== provenance + redaction self-test ==="
 python3 -I "$R/agent/provenance.py" --run-root "$RUN_ROOT" \
   --task "v2 end-to-end app drive, CVMFS software and multi-model cost" || status=1
+[ -f "$LOG" ] || { echo "REDACTION_SELF_TEST=LEAK"; status=1; }
 if grep -q "$SENTINEL" "$LOG" 2>/dev/null || \
    grep -rq "$SENTINEL" "$RUN_ROOT" 2>/dev/null; then
   echo "REDACTION_SELF_TEST=LEAK"; status=1

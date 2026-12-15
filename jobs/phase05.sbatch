@@ -1,18 +1,18 @@
 #!/bin/bash
 # Phase 0.5 -- desktop smoke on a COMPUTE node. No installs, no system changes.
 # Proves: Xvfb + dbus + XFCE + headful Chrome/CDP + loopback fixture + x11grab.
-#SBATCH --job-name=adesk-p05
+#SBATCH --job-name=deskmcp-p05
 #SBATCH --account=aip-rahimk
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=8G
 #SBATCH --time=00:20:00
-#SBATCH --output=/scratch/rahimk/agent-desktop/logs/%x_%j.out
-#SBATCH --error=/scratch/rahimk/agent-desktop/logs/%x_%j.err
+#SBATCH --output=/scratch/rahimk/slurm-deskmcp/logs/%x_%j.out
+#SBATCH --error=/scratch/rahimk/slurm-deskmcp/logs/%x_%j.err
 # NO --partition (Lua auto-routing). CPU-only: no GRES in this job.
 
-source /project/aip-rahimk/agent-desktop-ood/jobs/env.sh
+source /project/aip-rahimk/slurm-deskmcp/jobs/env.sh
 
 P=$RUN_ROOT/smoke.txt
 : > "$P"; chmod 600 "$P"
@@ -22,12 +22,12 @@ cleanup(){
   for pid in "${PIDS[@]}"; do kill "$pid" 2>/dev/null || true; done
   sleep 1
   for pid in "${PIDS[@]}"; do kill -9 "$pid" 2>/dev/null || true; done
-  python3 -I -B "$ADESK_ROOT/jobs/allocate.py" --run-root "$RUN_ROOT" --release || true
+  python3 -I -B "$DESKMCP_ROOT/jobs/allocate.py" --run-root "$RUN_ROOT" --release || true
 }
 trap cleanup EXIT
 
 # All ports are allocator-claimed; no job-id modulo derivations.
-FIXTURE_PORT=$ADESK_FIXTURE_PORT
+FIXTURE_PORT=$DESKMCP_FIXTURE_PORT
 p "=== phase0.5 smoke: job=$SLURM_JOB_ID node=$SLURM_NODELIST date=$(date -Is) ==="
 p "display=:$DISP cdp_port=$CDP_PORT fixture_port=$FIXTURE_PORT mcp_port=$MCP_PORT"
 p "run_root=$RUN_ROOT tmp=$TMP xdg_config_home=$XDG_CONFIG_HOME"

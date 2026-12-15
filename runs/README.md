@@ -1,7 +1,7 @@
 Run artifacts do **not** live here. Every job writes to:
 
 ```
-$SCRATCH/agent-desktop/runs/<jobid>[_<array_task_id>]/
+$SCRATCH/slurm-deskmcp/runs/<jobid>[_<array_task_id>]/
 ```
 
 `$SCRATCH` is temporary and unbacked-up; only small cleaned results (eval

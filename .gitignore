@@ -4,6 +4,9 @@
 *.env
 *token*
 *key*
+# A bare private key would not match *key*
+id_ed25519*
+*.pem
 !third_party/*/LICENSE*
 !.gitignore
 

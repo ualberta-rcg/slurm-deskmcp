@@ -1,14 +1,14 @@
 # Desktop launchers
 
 `launchers.sh` is a sourced bash library, not a job script. `jobs/launch-desktop.sh`
-sources it after `jobs/env.sh` and owns the `ADESK_PIDS` cleanup trap.
+sources it after `jobs/env.sh` and owns the `DESKMCP_PIDS` cleanup trap.
 
 | Function | Starts | Gate |
 |---|---|---|
-| `adesk_start_display` | `Xvfb :$DISP` 1440x900x24; optional loopback `Xvnc` + `websockify` | `xdpyinfo` |
-| `adesk_start_xfce` | `dbus-launch`, `xfce4-session`, XDG-only config, Chrome helper desktop files | `kill -0` on session pid |
-| `adesk_start_chrome <url>` | headful `google-chrome-stable` with loopback CDP | `GET /json/version` |
-| `adesk_start_recording <mp4>` | `ffmpeg -f x11grab` at 2 fps | none; caller checks `ffprobe` frame count |
+| `deskmcp_start_display` | `Xvfb :$DISP` 1440x900x24; optional loopback `Xvnc` + `websockify` | `xdpyinfo` |
+| `deskmcp_start_xfce` | `dbus-launch`, `xfce4-session`, XDG-only config, Chrome helper desktop files | `kill -0` on session pid |
+| `deskmcp_start_chrome <url>` | headful `google-chrome-stable` with loopback CDP | `GET /json/version` |
+| `deskmcp_start_recording <mp4>` | `ffmpeg -f x11grab` at 2 fps | none; caller checks `ffprobe` frame count |
 
 Lineage: trimmed from the read-only OOD template
 `/var/www/ood/apps/templates/desktops/xfce.sh` (env cleanup, autostart
@@ -21,7 +21,7 @@ Deliberate differences:
 
 - All XDG config/data/runtime dirs live under `$TMP=$SLURM_TMPDIR/adesk`, so
   **no job writes to `~/.config`** and two jobs cannot fight over panel config.
-- `ADESK_ENABLE_VNC=1` gives an optional one-time random VNC password in a 0600
+- `DESKMCP_ENABLE_VNC=1` gives an optional one-time random VNC password in a 0600
   file under `$RUN_ROOT`; only loopback listeners, never logged. Optional
   `websockify --heartbeat=30` mirrors OOD's `ood_core/vnc.rb` view-only path.
 - Chrome CDP flags are **verified** on the compute image (jobs 2981435,

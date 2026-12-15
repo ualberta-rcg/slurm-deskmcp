@@ -24,7 +24,7 @@ def main():
     args = ap.parse_args()
 
     c = MCPClient(args.url, run_root=args.run_root,
-                  token_file=os.environ.get("ADESK_MCP_TOKEN_FILE", ""))
+                  token_file=os.environ.get("DESKMCP_MCP_TOKEN_FILE", ""))
     reply = c.initialize()
     tools = c.tools_list()
     c.write_tools_snapshot(tools)

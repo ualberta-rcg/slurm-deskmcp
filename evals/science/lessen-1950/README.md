@@ -14,8 +14,8 @@ to ~1e-6. The documented `c = 0.26471842+0i` in `PROCESS.md` is **not** the
 α=1 eigenvalue under the standard half-width Reynolds-number convention
 (delta 3.15e-3); the α sweep shows `c_r = 0.26471842` near α≈1.0265 with a
 small negative `c_i`. We do not loosen the baseline tolerance or change the
-documented reference to manufacture a pass: `ADESK_SCIENCE_ALPHA` and
-`ADESK_SCIENCE_REFERENCE` let the operator choose an independently published
+documented reference to manufacture a pass: `DESKMCP_SCIENCE_ALPHA` and
+`DESKMCP_SCIENCE_REFERENCE` let the operator choose an independently published
 known-answer point instead, and `PROCESS.md`'s value is recorded as an open
 question in `docs/CHANGELOG.md`.
 

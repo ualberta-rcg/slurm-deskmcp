@@ -1,21 +1,21 @@
 #!/bin/bash
 # Array member of the concurrency acceptance: one allocated desktop footprint
 # per task, held long enough to overlap. sbatch --array=0-15 jobs/isolation.sbatch
-#SBATCH --job-name=adesk-isolation
+#SBATCH --job-name=deskmcp-isolation
 #SBATCH --account=aip-rahimk
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=12G
 #SBATCH --time=00:30:00
-#SBATCH --output=/scratch/rahimk/agent-desktop/logs/%x_%A_%a.out
-#SBATCH --error=/scratch/rahimk/agent-desktop/logs/%x_%A_%a.err
+#SBATCH --output=/scratch/rahimk/slurm-deskmcp/logs/%x_%A_%a.out
+#SBATCH --error=/scratch/rahimk/slurm-deskmcp/logs/%x_%A_%a.err
 # NO --partition (Lua auto-routing). NO --gres (CPU-only).
 
-source /project/aip-rahimk/agent-desktop-ood/jobs/env.sh
+source /project/aip-rahimk/slurm-deskmcp/jobs/env.sh
 set +x
 umask 077
-R=$ADESK_ROOT
+R=$DESKMCP_ROOT
 PIDS=()
 cleanup(){
   for pid in "${PIDS[@]}"; do kill "$pid" 2>/dev/null || true; done
@@ -24,22 +24,22 @@ cleanup(){
 trap cleanup EXIT
 
 Xvfb ":$DISP" -screen 0 1440x900x24 -nolisten tcp > "$RUN_ROOT/xvfb.log" 2>&1 &
-ADESK_DISPLAY_PID=$!
-export ADESK_DISPLAY_PID
-PIDS+=("$ADESK_DISPLAY_PID")
+DESKMCP_DISPLAY_PID=$!
+export DESKMCP_DISPLAY_PID
+PIDS+=("$DESKMCP_DISPLAY_PID")
 for i in $(seq 1 10); do xdpyinfo -display ":$DISP" >/dev/null 2>&1 && break; sleep 1; done
 python3 -I -B "$R/jobs/verify_claims.py" || exit 1
 
 (umask 077; head -c 24 /dev/urandom | base64 | tr -d '/+=' | head -c 16 > "$TMP/mcp.token")
-export ADESK_MCP_TOKEN_FILE=$TMP/mcp.token
+export DESKMCP_MCP_TOKEN_FILE=$TMP/mcp.token
 python3 -I "$R/mcp/server.py" --port "$MCP_PORT" --run-root "$RUN_ROOT" \
-  --token-file "$ADESK_MCP_TOKEN_FILE" > "$RUN_ROOT/mcp.log" 2>&1 &
+  --token-file "$DESKMCP_MCP_TOKEN_FILE" > "$RUN_ROOT/mcp.log" 2>&1 &
 PIDS+=($!)
-python3 -I "$R/evals/fixtures/server.py" --port "$ADESK_FIXTURE_PORT" \
+python3 -I "$R/evals/fixtures/server.py" --port "$DESKMCP_FIXTURE_PORT" \
   --run-dir "$RUN_ROOT" > "$RUN_ROOT/fixture.log" 2>&1 &
 PIDS+=($!)
 for i in $(seq 1 15); do
-  curl -s -o /dev/null --max-time 2 "http://127.0.0.1:$ADESK_FIXTURE_PORT/health" && \
+  curl -s -o /dev/null --max-time 2 "http://127.0.0.1:$DESKMCP_FIXTURE_PORT/health" && \
   curl -s -o /dev/null --max-time 2 "http://127.0.0.1:$MCP_PORT/health" && break
   sleep 1
 done

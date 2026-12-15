@@ -5,7 +5,7 @@
 
 Designed for an `srun`-launched sidecar: stdout carries ONLY JSON-RPC replies,
 stderr carries diagnostics. No network listener, no credentials on argv.
-`ADESK_PEER_TOKEN` in the environment may require an `adesk_token` field.
+`DESKMCP_PEER_TOKEN` in the environment may require an `deskmcp_token` field.
 """
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ import transport  # noqa: E402
 
 
 def main():
-    expected = os.environ.get("ADESK_PEER_TOKEN", "")
+    expected = os.environ.get("DESKMCP_PEER_TOKEN", "")
     for line in sys.stdin:
         line = line.strip()
         if not line:
